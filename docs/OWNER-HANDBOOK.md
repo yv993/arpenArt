@@ -15,7 +15,7 @@ Prices are in Armenian dram (֏).
 
 | To change | Arpine sends | Developer edits |
 | --- | --- | --- |
-| **A product line's price** | the line's name and the new price in ֏ | `categories[]` → `from`. `null` = on sale, price not on the site yet: the page and the cart say «Price confirmed by Arpine» and leave it out of every total (posters, since 2026-11-04). |
+| **A product line's price** | the line's name and the new price in ֏ | `categories[]` → `from`. `null` = on sale, price not on the site yet: the page and the cart say «Price in Arpine's reply» and leave it out of every total (posters, since 2026-11-04). |
 | **A price for one option** (for example a postcard set, a garment size) | the line, the option, and its price | `categories[]` → `variants.prices`: option → price |
 | **An Armenia Eternal price** (a square postcard, an A6 postcard, a scarf, the table runner) | the kind and its price | `categories[]` → `armenia-eternal` → `variants.prices`: put her number in place of that kind's `null`. The page's group, the cart and the order mail follow. |
 | **Lines not on sale yet** (brooches, bracelets, notebooks, pendants) | the line and its price, then photos when it goes on sale | `priceList`. When a line opens, it moves into `categories` (bookmarks did, 2026-11-04). |
@@ -33,11 +33,11 @@ Prices are in Armenian dram (֏).
 **How a price works**
 
 - A line's price is `from`. A line whose `from` is **`null`** is on sale without a price on the
-  site: like a `null` option below, it shows **"Price confirmed by Arpine"** and is never added
+  site: like a `null` option below, it shows **"Price in Arpine's reply"** and is never added
   to a total.
 - An option with its own entry in `variants.prices` costs that entry.
 - An option whose entry is **`null`** is never added to any total. The cart and the order email
-  show it as **"Price confirmed by Arpine"** (`priceTbc` in `lib/content.ts`). The postcard
+  show it as **"Price in Arpine's reply"** (`priceTbc` in `lib/content.ts`). The postcard
   **"Full series set"** is like this until she gives its price.
 - The server re-prices every order from this file. A price in the visitor's browser is never
   trusted.
@@ -97,7 +97,7 @@ available, the final price, postage, and how to pay.
   - the items total, the delivery choice and price, the total;
   - the address, if delivery needs one;
   - the buyer's note.
-- An item with no set price says **"price confirmed by Arpine"** (the cart's own words), and the total says what
+- An item with no set price says **"price in Arpine's reply"** (the cart's own words), and the total says what
   it leaves out.
 - Contact messages arrive as **"Enquiry from name"**, also with Reply going to the sender.
 - If a webhook is configured too (an order log, for example), the same order goes there as well.

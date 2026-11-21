@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isSoldOut, magnetFridge, priceTbc } from "@/lib/content";
+import { honestLine, isSoldOut, magnetFridge, priceTbc } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
@@ -123,6 +123,7 @@ export default function MagnetFridge({
             </>
           )}
         </p>
+        <p className="ap-honest">{honestLine}</p>
       </div>
 
       {/* ---- every magnet, buyable — the grid follows the head directly ---- */}
@@ -149,7 +150,7 @@ export default function MagnetFridge({
                     name still starts with the label the eye reads. */}
                 <button
                   type="button"
-                  className="ap-btn ap-mf__add"
+                  className="ap-btn is-line ap-mf__add"
                   onClick={(e) => buy(s.id, e.currentTarget)}
                   disabled={isSold(s.id)}
                   data-sold={isSold(s.id) || undefined}

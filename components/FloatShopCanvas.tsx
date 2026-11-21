@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from "react";
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { FloatCat } from "./FloatShop";
 
@@ -50,6 +50,13 @@ export type Spot = {
 export type RoomSpin = { v: number; held: boolean };
 /** The sketch's idle ROTATION_SPEED_Y (0.0005/frame ≈ 0.03 rad/s). */
 const IDLE = 0.03;
+/** WHERE THE RING STANDS BEFORE IT DRIFTS (look review, 2026-11-21): her
+ *  first line, 01 Postcards, in the middle. The centre card is the one at
+ *  th = rotY + π/2 (see Scene), and card 0 sits at th = 0, so the rig starts
+ *  at −π/2. It used to start at 0 and drift from the canvas's mount, so the
+ *  room a visitor reached 11–17 s into the page showed «T-Shirts — Available
+ *  soon», the one line nobody can buy yet, for its first 20 seconds. */
+const START = -Math.PI / 2;
 /** How fast a throw dies, per second: speed falls to 1/e in ~0.4s, so a
  *  brisk flick (half a turn a second) coasts about two cards further and a
  *  hard one never more than two thirds of the way round. */
@@ -277,7 +284,31 @@ function Scene({
   /** the idle drift, summed here instead of read off the clock so that it can
    *  STOP while a hand holds the room: at 0.03 rad/s the near card slid ~22px
    *  a second out from under a pointer that was holding it still */
-  const idle = useRef(0);
+  const idle = useRef(START);
+  /** THE DRIFT WAITS FOR THE VISITOR: it starts once half the room is on
+   *  screen, so whoever arrives finds Postcards in the middle and the ring
+   *  walking on in her order (02, 03…) — not wherever a clock that started at
+   *  mount had carried it while they were still reading the hero. */
+  const seen = useRef(false);
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    if (typeof IntersectionObserver === "undefined") {
+      seen.current = true;
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          seen.current = true;
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [gl]);
 
   useFrame((state, delta) => {
     const g = rig.current;
@@ -290,7 +321,12 @@ function Scene({
     if (!sp.held) {
       // nobody is holding it: the gentle idle turn, plus whatever a release
       // threw into it, bleeding off (friction, never a hard stop)
-      idle.current += dt * IDLE;
+      // FORWARD IN HER ORDER IN BOTH VIEWS (review fix, 2026-11-21): the
+      // ring's centre is the card at th = rotY + π/2 and the spiral's the
+      // card at th = −rotY, so one fixed sign walks one of them backwards.
+      // The STEP's sign follows the view, so the summed angle stays
+      // continuous and nothing jumps when the pill changes.
+      if (seen.current) idle.current += dt * IDLE * ((view.current ?? 0) >= 0.5 ? -1 : 1);
       if (sp.v) {
         const p = (scrollP.current ?? 0) + sp.v * dt;
         scrollP.current = p - Math.floor(p);
@@ -302,8 +338,12 @@ function Scene({
       }
     }
     // the wheel, a drag and a throw all write the same `scrollP`, a wrapped
-    // fraction of a turn; the idle drift rides on top of it
-    const rotY = -(scrollP.current ?? 0) * TURN - idle.current;
+    // fraction of a turn; the idle drift rides on top of it. On the ring the
+    // drift ADDS (2026-11-21), as the sketch's `rotation.y += ROTATION_SPEED_Y`
+    // does — it used to subtract, which walked the ring's centre backwards
+    // through her order (04, 03, 02…); on the spiral it subtracts (the step
+    // above). Either way the next line in her order comes to the middle.
+    const rotY = -(scrollP.current ?? 0) * TURN + idle.current;
     g.rotation.y = rotY;
 
     // Which card is at the CENTRE POSITION — i.e. nearest the camera. Solved

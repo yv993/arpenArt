@@ -8,7 +8,7 @@ import { isSoldOut, ordering, withheldArt, type Category } from "@/lib/content";
 import artworks from "@/lib/artworks.json";
 import products from "@/lib/products.json";
 import CardPrint, { type Quad } from "./CardPrint";
-import { artThumbSet } from "@/lib/thumbs";
+import { artThumbSet, artXs } from "@/lib/thumbs";
 
 type Art = {
   id: string;
@@ -460,7 +460,35 @@ export default function CategoryView({
    *  format can be sold out. */
   const sold = cat.status === "open" && isSoldOut(cat.slug, art ?? undefined, variant);
 
-  const onAdd = () => {
+  // THE CHOSEN CARD AND ITS ADD, KEPT ON A PHONE'S SCREEN (look review,
+  // 2026-11-21). At 390x844 the 55 tiles run from y 1,111 to 2,239 and Add to
+  // cart sits at 2,356, so after a tap on a lower row the preview was ~1,076px
+  // above the screen and the button ~93px below it — the choice and the
+  // action never on screen together (UX laws D1, M4). Postcards only, below
+  // 861px (shop.css): once a card is chosen, a bar slides up with its
+  // picture, its number and this same Add — and only while the real Add row
+  // is BELOW the screen, so two Adds never show at once and the bar never
+  // sits over the steps and the footer after it. No price: she took prices
+  // out of the postcard catalogue (change.pdf p5/p8).
+  const actRef = useRef<HTMLDivElement | null>(null);
+  const barImg = useRef<HTMLImageElement | null>(null);
+  const [actBelow, setActBelow] = useState(false);
+  const bars = cat.slug === "postcards" && cat.status === "open";
+  useEffect(() => {
+    const el = actRef.current;
+    if (!bars || !el || typeof IntersectionObserver === "undefined") return;
+    // the row counts as on screen only once it is clear of the bar's own
+    // band (~90px): with its top 10px into the screen it was "visible" and
+    // the bar stayed down while the button could not be pressed (measured)
+    const io = new IntersectionObserver(([e]) => setActBelow(!e.isIntersecting && e.boundingClientRect.top > 0), {
+      rootMargin: "0px 0px -90px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [bars]);
+  const barOn = bars && !!chosenArt && actBelow;
+
+  const onAdd = (from?: HTMLElement | null) => {
     if (cat.status !== "open" || sold) return;
     // The button used to be DISABLED until an illustration was chosen, which
     // read as "add to cart is broken" on all six categories that carry the
@@ -482,7 +510,9 @@ export default function CategoryView({
     // add() has the last word on a sold-out piece (lib/cart.ts): when it
     // refuses, nothing flies and nothing says "Added"
     if (!add(cat.slug, art ?? undefined, 1, variant)) return;
-    flyToCart(heroImg.current);
+    // from the picture the press was made beside: the phone bar's own card,
+    // or the photograph on the page
+    flyToCart(from ?? heroImg.current);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 2600);
   };
@@ -773,11 +803,11 @@ export default function CategoryView({
             </div>
           )}
 
-          <div className="ap-cv__act">
+          <div className="ap-cv__act" ref={actRef}>
             <button
               type="button"
               className="ap-btn"
-              onClick={onAdd}
+              onClick={() => onAdd()}
               disabled={cat.status !== "open" || sold}
               data-sold={sold || undefined}
               aria-describedby={picks && cat.status === "open" && !art && !sold ? "ap-pick-lab" : undefined}
@@ -804,6 +834,29 @@ export default function CategoryView({
           {cat.status === "open" && <OrderingSteps />}
         </div>
       </div>
+
+      {/* the phone bar (see `barOn`): out of the tab order and the reading
+          order while it is down, and only ever the page's own Add */}
+      {bars && chosenArt && (
+        <div className="ap-cv__bar" data-on={barOn || undefined} inert={!barOn}>
+          <img
+            ref={barImg}
+            src={artXs(chosenArt.thumb)}
+            alt=""
+            width={chosenArt.w}
+            height={chosenArt.h}
+            decoding="async"
+            style={{ background: chosenArt.avg }}
+          />
+          <p className="ap-cv__barNo">
+            No. {chosenArt.id}
+            {variant && <small>{variant}</small>}
+          </p>
+          <button type="button" className="ap-btn" onClick={() => onAdd(barImg.current)} disabled={sold} data-sold={sold || undefined}>
+            {sold ? "Sold out" : added ? "Added ✓" : "Add to cart"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { isSoldOut, priceTbc, toteBags } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc, toteBags } from "@/lib/content";
 
 // ============================================================================
 // TOTE GALLERY — the four designs in a row; the one you point at opens and the
@@ -202,6 +202,7 @@ export default function ToteGallery({
               </>
             )}
           </p>
+          <p className="ap-honest">{honestLine}</p>
         </div>
       </div>
 

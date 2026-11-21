@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Draggable } from "gsap/Draggable";
-import { isSoldOut, priceTbc, stickerSheets } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc, stickerSheets } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
@@ -300,6 +300,7 @@ export default function StickerFolders({
             </>
           )}
         </p>
+        <p className="ap-honest">{honestLine}</p>
       </div>
 
       <ul className="ap-sf__row">
@@ -429,7 +430,7 @@ export default function StickerFolders({
                 </p>
                 <button
                   type="button"
-                  className="ap-btn ap-sf__add"
+                  className="ap-btn is-line ap-sf__add"
                   aria-describedby={`sf-price-${sheet.id}`}
                   onClick={() => buy(sheet.id, sheet.name)}
                   disabled={sheetSold(sheet.name)}

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import PhotoLightbox from "./PhotoLightbox";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { isSoldOut, priceTbc, scarfDesigns, type Category } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc, scarfDesigns, type Category } from "@/lib/content";
 import products from "@/lib/products.json";
 
 /** `md`: the 1,080px-wide middle rung, on the three prints only (2026-10-05) —
@@ -112,6 +112,7 @@ export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; h
             </>
           )}
         </p>
+        <p className="ap-honest ap-sd__honest">{honestLine}</p>
       </div>
 
       <ol className="ap-sd__list">

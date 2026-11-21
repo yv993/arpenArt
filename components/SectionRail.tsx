@@ -31,11 +31,19 @@ export default function SectionRail() {
   const [label, setLabel] = useState("");
 
   useEffect(() => {
+    // EACH STOP NAMED BY ITS SECTION'S OWN WORD (look review, 2026-11-21).
+    // `.ap-strip` was the series' old class; the series is `.ap-cloud` now,
+    // so that stop matched nothing and the rail said «Cover» over A JOURNEY
+    // THROUGH ARMENIA — and with no stop for the films, «Shop» over
+    // ILLUSTRATIONS IN MOTION. The names are the sections' kickers (The
+    // series, In motion — Gallery and Shop the words of hers they had), short
+    // enough for the label's reserved 132px of vertical text.
     const named: Array<[string, string]> = [
       [".ap-hero", "Cover"],
-      [".ap-strip", "The series"],
+      [".ap-cloud", "The series"],
       ["#gallery", "Gallery"],
       ["#shop", "Shop"],
+      ["#studio", "In motion"],
       // About and Contact live on their own pages now; the rail only names
       // what is on this one (measure() drops selectors that match nothing,
       // but a stale entry would still be a lie about the page's shape)
@@ -55,11 +63,34 @@ export default function SectionRail() {
 
     const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
 
+    // OFF THE FOOTER (look review, 2026-11-21): at the page's end the knob
+    // and its label stood inside the navy footer band. The rail is her
+    // draggable control (2026-08-06), so it is never faded — only CLIPPED at
+    // the bottom edge of <main>, which is where the footer shows: under the
+    // curtain reveal the footer is fixed beneath main and appears where main
+    // has lifted away; without it, it follows main in flow. Either way the
+    // band starts at main's bottom.
+    const rail = track.current?.closest<HTMLElement>(".ap-rail") ?? null;
+    const main = document.getElementById("main");
+    let lastCut = -1;
+
     let raf = 0;
     let lastPct = -1;
     let lastLabel = "";
     const read = () => {
       raf = 0;
+      if (rail && main) {
+        // never through the KNOB (review fix, 2026-11-21): at the page's end
+        // it sits right on main's edge, and a cut there took away the handle
+        // you grab to drag back up — only the label gives way
+        const knobFoot = knob.current ? knob.current.getBoundingClientRect().bottom + 4 : 0;
+        const edge = Math.max(main.getBoundingClientRect().bottom, knobFoot);
+        const cut = Math.max(0, Math.round(rail.getBoundingClientRect().bottom - edge));
+        if (cut !== lastCut) {
+          lastCut = cut;
+          rail.style.clipPath = cut ? `inset(0 0 ${cut}px 0)` : "";
+        }
+      }
       const max = maxScroll();
       const y = window.scrollY;
       const pct = max > 0 ? Math.min(100, Math.max(0, Math.round((y / max) * 100))) : 0;

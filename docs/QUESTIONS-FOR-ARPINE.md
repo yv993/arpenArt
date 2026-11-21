@@ -13,7 +13,7 @@ The first five matter **before we tell people about the shop**. The rest can fol
 
 **1. The postcard "Full series set": what does it cost, and how many cards are in it?**
 - *Why:* buyers can choose "Full series set" on the postcards page, and it needs a real price.
-- *Today:* the set shows **"Price confirmed by Arpine"** and is not counted in the total. Until
+- *Today:* the set shows **"Price in Arpine's reply"** and is not counted in the total. Until
   this update it was charged **1,000 ֏, the price of one card**. A single card is still 1,000 ֏.
 
 **2. Delivery: for each of the four choices, the real price, how long it takes, and who carries

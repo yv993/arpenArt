@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Karla, Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import { brand } from "@/lib/content";
 import { indexable, origin } from "@/lib/site";
 import { ogBase, searchVerification, siteDescription as description, siteTitle } from "@/lib/seo";
@@ -44,6 +45,41 @@ const ui = Montserrat({
   subsets: ["latin"],
   variable: "--f-ui",
   display: "swap",
+});
+
+// ARMENIAN LETTERS AND THE DRAM SIGN (look review, 2026-11-21). The three
+// faces above load their Latin letters only, and next/font's size-matched
+// fallbacks (local Times New Roman for Fraunces, local Arial for Karla and
+// Montserrat) carry no unicode-range — so they caught every Armenian glyph.
+// Measured with CSS.getPlatformFontsForNode at 1440: «Արամի փողոց 42/1» was
+// 10 Arial glyphs to 6 Karla, «500 ֏» drew its ֏ in Times New Roman, and the
+// /stories subtitle was 16 Times glyphs to 3 Fraunces: two fonts on one line.
+// Google's own Armenian cuts of Noto Serif / Noto Sans Armenian (variable
+// 100–900, 35 KB and 27 KB, OFL; the same files KNIQ self-hosts), limited by
+// unicode-range to Armenian alone — the Latin text never reaches them — and
+// placed FIRST in the stacks (globals.css --font-*). Not preloaded: a browser
+// fetches a unicode-range face only when a page draws one of its letters.
+// adjustFontFallback off, as on KNIQ: its own Arial twin would cover Armenian
+// and stand in front of the stack's Latin faces. The range is written out in
+// both calls: next/font reads its options at build time and refuses a
+// constant ("Font loader values must be explicitly written literals").
+const hySerif = localFont({
+  src: "../assets/fonts/noto-serif-armenian-var.woff2",
+  weight: "100 900",
+  variable: "--f-hy-serif",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0530-058F, U+FB13-FB17" }],
+});
+const hySans = localFont({
+  src: "../assets/fonts/noto-sans-armenian-var.woff2",
+  weight: "100 900",
+  variable: "--f-hy-sans",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0530-058F, U+FB13-FB17" }],
 });
 
 export const metadata: Metadata = {
@@ -103,7 +139,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${display.variable} ${body.variable} ${ui.variable}`}
+      className={`${display.variable} ${body.variable} ${ui.variable} ${hySerif.variable} ${hySans.variable}`}
       suppressHydrationWarning
     >
       <head>

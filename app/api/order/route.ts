@@ -303,8 +303,8 @@ export async function POST(req: Request) {
   const plus = !unpriced.length
     ? ""
     : unpriced.every((l) => /\bset\b/i.test(l.variant ?? ""))
-      ? " + the set price, confirmed by Arpine"
-      : " + the price of the lines marked above, confirmed by Arpine";
+      ? " + the set price, in Arpine's reply"
+      : " + the price of the lines marked above, in Arpine's reply";
   const money = [`Items: ${goods} AMD`, `Delivery: ${post} AMD`, `TOTAL: ${total} AMD${plus}`];
 
   const summary = [

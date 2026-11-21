@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { isSoldOut, priceTbc, stickers3d } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc, stickers3d } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
 import { loopTab } from "@/lib/tabLoop";
@@ -288,6 +288,7 @@ export default function StickerSurfer({
             </p>
           ))}
           <p className="ap-s3__price">{priceEach}</p>
+          <p className="ap-honest">{honestLine}</p>
         </div>
 
         <div className="ap-s3__stage">
@@ -329,6 +330,7 @@ export default function StickerSurfer({
             </p>
           ))}
           <p className="ap-s3__price">{priceEach}</p>
+          <p className="ap-honest">{honestLine}</p>
           {/* THE TAP CUE (2026-10-05, mobile pass). 48 cards, no visible Add,
               and the only hint — the lane's «Scroll to surf · click to open»
               — is the live layer's and never shows on a phone: nothing said a

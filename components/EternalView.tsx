@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { armeniaEternal as T, ETERNAL, eternalKinds, isSoldOut, priceTbc, type EternalKind } from "@/lib/content";
+import { armeniaEternal as T, ETERNAL, eternalKinds, honestLine, isSoldOut, priceTbc, type EternalKind } from "@/lib/content";
 import { add, dram, priceText, unitOf } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
 import { FX_MEDIA } from "@/lib/textfx";
@@ -474,7 +474,7 @@ export default function EternalView({
             reader's list of buttons must be told apart */}
         <button
           type="button"
-          className="ap-btn is-ghost ap-ae__add"
+          className="ap-btn is-line ap-ae__add"
           onClick={(e) => buy(p, faceOf(e.currentTarget))}
           disabled={sold}
           data-sold={sold || undefined}
@@ -559,6 +559,11 @@ export default function EternalView({
       {/* her sentence on the forms, which the groups below answer */}
       <p className="ap-ae__forms" data-rise>
         {T.forms}
+      </p>
+      {/* the site's one promise about money, once for every group below —
+          each group's own line says where its price comes from */}
+      <p className="ap-honest ap-ae__honest" data-rise>
+        {honestLine}
       </p>
 
       {/* ---- the pieces, by her folders ----------------------------------------- */}

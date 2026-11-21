@@ -86,7 +86,9 @@ const JOURNEY_W = 0.29;
  *  document's — 0 when the section's top meets the bottom of the screen,
  *  1 when its bottom leaves the top — and `p` is only where that falls at
  *  1440×900, kept for a page without the section (measure() converts). */
-type Key = { p: number; x: number; y: number; s: number; o: number; hx?: boolean; home?: boolean; c?: number };
+/** `b` is the disc's brightness (1 when left out) — see «DIMMED BY LIGHT,
+ *  NOT BY GLASS» at the cloud keys */
+type Key = { p: number; x: number; y: number; s: number; o: number; b?: number; hx?: boolean; home?: boolean; c?: number };
 const PATH: Key[] = [
   { p: 0.0, x: 0, y: 0, s: 1, o: 1, home: true }, // start: over the hills, right of her
   // IT LIFTS FIRST, straight up (~150px of scroll), to 0.22 of the screen —
@@ -145,10 +147,22 @@ const PATH: Key[] = [
   // invisible — measured at p=0.80, where 0.41 left nothing on screen at all.
   // So it is held low through the dark sections and lifted through the light
   // ones, which is also what a sun crossing a sky would do.
-  { p: 0.167, x: 0.938, y: 0.617, s: 0.45, o: 0.42, c: 0.193 }, // cloud — into the right margin, the arc begins
-  { p: 0.267, x: 0.983, y: 0.42, s: 0.45, o: 0.41, c: 0.488 }, // cloud — its apex, out at the screen's edge
-  { p: 0.404, x: 0.926, y: 0.311, s: 0.45, o: 0.4, c: 0.891 }, // cloud — and back in as it leaves
-  { p: 0.55, x: 0.74, y: 0.6, s: 0.6, o: 0.34 }, // gallery — dark
+  // DIMMED BY LIGHT, NOT BY GLASS (look review, 2026-11-21). Held low by
+  // OPACITY, her marigold mixed 40/60 with the blue-black under it and the
+  // disc read olive: #635632 measured at its centre (L*37, chroma ~23, hue
+  // ~90) against her #efab23 (chroma ~73). It is held low by BRIGHTNESS now
+  // — nearly opaque, its light turned down — which keeps her hue and lands a
+  // dark gold near #7f6312 (hue ~84, chroma ~45), no brighter than before:
+  // the glare these keys were tuned against stays out. The filter is the
+  // disc's alone (and its twin's in the cloud), never the clip wrapper's
+  // (change 5 SPEC p1-B). Place, size and path are untouched, so every card
+  // clearance sim.mjs checked still holds.
+  // (measured on the dev page at 0.52: the disc's centre #625121 against the
+  // old #635632 — gold, but a shade dull; 0.6 lifts it without the glare)
+  { p: 0.167, x: 0.938, y: 0.617, s: 0.45, o: 0.92, b: 0.6, c: 0.193 }, // cloud — into the right margin, the arc begins
+  { p: 0.267, x: 0.983, y: 0.42, s: 0.45, o: 0.92, b: 0.6, c: 0.488 }, // cloud — its apex, out at the screen's edge
+  { p: 0.404, x: 0.926, y: 0.311, s: 0.45, o: 0.92, b: 0.58, c: 0.891 }, // cloud — and back in as it leaves
+  { p: 0.55, x: 0.74, y: 0.6, s: 0.6, o: 0.9, b: 0.54 }, // gallery — dark
   { p: 0.76, x: 0.22, y: 0.3, s: 0.7, o: 0.66 }, // shop — paper
   { p: 0.93, x: 0.58, y: 0.78, s: 0.9, o: 0.82 }, // studio — paper
   // IT SETS. Measured, not guessed: the footer is 310px tall and the sun is
@@ -605,7 +619,13 @@ export default function Sun() {
     let home = { x: 0, y: 0, w: 0 };
     /** the journey's curve per axis, in px (x, y), scale and opacity — built
      *  by measure() once `home` is known */
-    let curve: { x: (p: number) => number; y: (p: number) => number; s: (p: number) => number; o: (p: number) => number } | null = null;
+    let curve: {
+      x: (p: number) => number;
+      y: (p: number) => number;
+      s: (p: number) => number;
+      o: (p: number) => number;
+      b: (p: number) => number;
+    } | null = null;
     /** the frame's box on screen: where the film's pixels actually are */
     let frame = { l: 0, t: 0, w: 0, h: 0, k: 1 };
     /** the scroll range the `c` keys were placed against (measure()) */
@@ -664,6 +684,7 @@ export default function Sun() {
         y: monotone(ps, PATH.map((k) => (k.p === 0 ? home.y : k.y * vh))),
         s: monotone(ps, PATH.map((k) => (k.home ? k.s : (k.s * JOURNEY_W * vw) / home.w))),
         o: monotone(ps, PATH.map((k) => k.o)),
+        b: monotone(ps, PATH.map((k) => k.b ?? 1)),
       };
 
       const heroSec = hero.closest<HTMLElement>(".ap-hero");
@@ -718,9 +739,12 @@ export default function Sun() {
       const y = curve.y(p);
       const s = curve.s(p);
       const o = curve.o(p);
+      const b = curve.b(p);
 
       const h = (IMG_H / IMG_W) * home.w;
       el.style.transform = `translate3d(${x - home.w / 2}px, ${y - h / 2}px, 0) scale(${s})`;
+      // the disc's own light (see «DIMMED BY LIGHT» in PATH); none at 1
+      el.style.filter = b < 0.995 ? `brightness(${b.toFixed(3)})` : "";
 
       // the disc's box on screen, computed rather than measured — scale is
       // about the centre, and asking for a rect here would force a layout
@@ -820,6 +844,8 @@ export default function Sun() {
         if (on) {
           twin.style.transform = el.style.transform;
           twin.style.opacity = el.style.opacity;
+          // the light only: cloud.css combines it with the twin's own glow
+          twin.style.setProperty("--sun-b", b < 0.995 ? b.toFixed(3) : "1");
         }
       }
       // it was held invisible until the key had been read (a few hundred

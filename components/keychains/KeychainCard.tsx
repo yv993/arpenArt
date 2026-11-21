@@ -225,7 +225,7 @@ export default function KeychainCard({
             name starts with what the eye reads. */}
         <button
           type="button"
-          className="ap-btn ap-kc__add"
+          className="ap-btn is-line ap-kc__add"
           onClick={buy}
           tabIndex={ghost ? -1 : undefined}
           disabled={sold}

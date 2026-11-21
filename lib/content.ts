@@ -506,10 +506,21 @@ export const isCollection = (cat: Pick<Category, "href">) => cat.href !== undefi
  *  `from`, or whose variant's price, is null. One copy (change 5, 2026-11),
  *  so the cart, the order mail and every page that sells such a line print
  *  the same words. */
-export const priceTbc = "Price confirmed by Arpine";
+/** «PRICE IN ARPINE'S REPLY» (look review, 2026-11-21). It said «Price
+ *  confirmed by Arpine», which reads as if a price had already been set —
+ *  yet no figure appears anywhere (posters, Armenia Eternal). Re-worded from
+ *  the site's own promise (`honestLine` below) so it cannot read as done.
+ *  Interface words, not hers; she has not seen this wording. */
+export const priceTbc = "Price in Arpine's reply";
 /** the same words mid-sentence: "2 x Postcards [Full series set] — price
- *  confirmed by Arpine" (the order mail, the cart's copied text) */
+ *  in Arpine's reply" (the order mail, the cart's copied text) */
 export const priceTbcMid = priceTbc.charAt(0).toLowerCase() + priceTbc.slice(1);
+/** THE ONE SENTENCE THAT TAKES THE RISK AWAY, said once under the price on
+ *  every line page since the look review (2026-11-21) — it was the bookmarks
+ *  head's alone. Both halves are the ordering steps' own promise
+ *  (`ordering`), shortened; she has not seen this wording. Postcards are
+ *  left without it: whether that page gets it is her call. */
+export const honestLine = "Nothing is charged on this site. Arpine replies herself with the final total.";
 
 // Every entry here is a PAGE. "Gallery" was removed (client 2026-08-06): it
 // was the one anchor among them, `/#gallery`, pointing part-way down the home
@@ -1479,8 +1490,10 @@ export const stickerSheets = {
     "Use them to personalize your notebooks, laptops, phones, water bottles, travel gear, packaging and more — or simply collect your favorite pieces of Armenia.",
   ],
   spec: "158 × 200 mm · 20 stickers",
-  /** the label on each folder's own buy button */
-  add: "Add this sheet",
+  /** the label on each folder's own buy button — the grids' one label since
+   *  the look review (2026-11-21; it was «Add this sheet»). Which sheet it
+   *  adds is the button's description, the price line naming the sheet. */
+  add: "Add to cart",
   added: "Added to your cart.",
   /** shown once a folder is open, on the live layer only */
   hint: "Drag a picture down, press Escape, or press the folder again to close it.",
@@ -1557,9 +1570,9 @@ export const bookmarkShelf = {
   turn: "show the back",
   add: "Add",
   added: "Added to your cart.",
-  /** said once under the price: both sentences are the ordering steps' own
-   *  promise (`ordering` above), shortened; she has not seen this wording */
-  honest: "Nothing is charged on this site. Arpine replies herself with the final total.",
+  /** said once under the price — the shared `honestLine` (every line page
+   *  says it since 2026-11-21) */
+  honest: honestLine,
   ask: "Ask about this",
   inCart: (n: number) => `In cart · ${n}`,
 };

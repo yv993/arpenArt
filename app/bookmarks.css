@@ -79,7 +79,7 @@
 .ap-bm__back figcaption {
   margin-top: 10px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--t-label);
   line-height: 1.35;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -133,7 +133,7 @@
   outline: 1px solid var(--terracotta-ink);
   box-shadow: 0 3px 8px rgb(35 40 52 / 0.2);
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--t-label);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -177,7 +177,9 @@
   background: none;
   color: var(--ink);
   border: 1px solid var(--ink);
-  font-size: 11.5px;
+  /* 12px, the label floor (look review, 2026-11-21) — and the size every
+     grid's outline Add now shares (globals.css .is-line) */
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-align: center;
 }
@@ -234,7 +236,7 @@
   }
   .ap-bm__add.ap-btn {
     padding: 8px 4px;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
   /* a third of a phone holds the price over the button, not beside it */
@@ -247,7 +249,7 @@
     top: 8px;
     left: -4px;
     padding: 4px 6px;
-    font-size: 10px;
+    font-size: var(--t-label);
     letter-spacing: 0.06em;
   }
 }

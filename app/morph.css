@@ -207,7 +207,7 @@
   }
   .ap-mh__cue {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.28em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--cream) 62%, transparent);

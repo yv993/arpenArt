@@ -352,7 +352,11 @@ export default function FloatShop({
       e.preventDefault();
       // lines and pages (Firefox's deltaModes) brought to pixels
       const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
-      const p = (scrollP.current ?? 0) + dy * WHEEL_TURN;
+      // A WHEEL DOWN IS THE NEXT LINE in both views (2026-11-21), the way the
+      // idle drift now walks (FloatShopCanvas): on the ring a fixed sign
+      // walked backwards, so the room turned back on a wheel and then
+      // forward again when the drift took over
+      const p = (scrollP.current ?? 0) + dy * WHEEL_TURN * ((view.current ?? 0) >= 0.5 ? 1 : -1);
       scrollP.current = p - Math.floor(p);
     };
     // non-passive on purpose: this is the one listener on the site allowed

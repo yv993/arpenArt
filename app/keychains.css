@@ -73,6 +73,14 @@
   font-size: 1.25rem;
   color: var(--kc-on-dark);
 }
+/* the shared promise under the price (globals.css .ap-honest), in the
+   price line's own light and centred with the head */
+.ap-kc {
+  --honest-ink: var(--kc-on-dark-soft);
+}
+.ap-kc .ap-honest {
+  margin-inline: auto;
+}
 
 /* THE 3D STAGE'S STYLES ARE GONE with the stage itself (client 2026-08-31:
    "remove this part"). The components that used them, Keychain3D.tsx and
@@ -378,7 +386,14 @@
 }
 .ap-kc__buy .ap-btn {
   padding: 9px 16px;
-  font-size: 11px;
+  font-size: 12px;
+}
+/* the grid's outline Add (globals.css .is-line) in this room's own light:
+   the line and the hover fill follow --kc-on-dark, the fill's text the
+   ground, so it holds in all three of the wall's grounds */
+.ap-kc__buy {
+  --line-ink: var(--kc-on-dark);
+  --line-on: var(--kc-ground);
 }
 /* the buy button is the site's own indigo .ap-btn again — it was cream while
    the room was dark ("the one light control in a dark room"), and cream on
@@ -437,10 +452,13 @@
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid rgba(43, 35, 32, 0.35);
-  border-radius: 8px;
+  /* the site's pill and type (look review, 2026-11-21): it was an 8px-cornered
+     Montserrat button, the only Add of its shape. The pale fill stays — it is
+     pinned to the light card on purpose — and so do its colours */
+  border-radius: 999px;
   background: #f8f4ee;
-  font-family: var(--font-ui);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #2b2320;

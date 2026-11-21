@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
-import { isSoldOut, posterGallery, priceTbc, priceTbcMid } from "@/lib/content";
+import { honestLine, isSoldOut, posterGallery, priceTbc, priceTbcMid } from "@/lib/content";
 
 // ============================================================================
 // THE POSTERS — /shop/posters (client, change 5.pdf p5, 2026-11-04).
@@ -216,6 +216,7 @@ export default function PosterGallery({
               </>
             )}
           </p>
+          <p className="ap-honest">{honestLine}</p>
         </div>
       </div>
 

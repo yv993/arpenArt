@@ -89,8 +89,8 @@ and offers the artist's email address instead of pretending the message went out
 route never logs a working link in production. The order route also never trusts a price from
 the browser: the client sends only *which* category, illustration, variant and delivery option,
 and the total is recomputed server-side from the catalogue (`app/api/order/route.ts`); a variant
-whose price is `null` in `lib/content.ts` is never counted and is marked "Price confirmed by
-Arpine". A piece listed in `soldOut` (`lib/content.ts`, empty until Arpine names one) cannot be
+whose price is `null` in `lib/content.ts` is never counted and is marked "Price in Arpine's
+reply". A piece listed in `soldOut` (`lib/content.ts`, empty until Arpine names one) cannot be
 added, is left out of the cart's total, and makes `/api/order` refuse the order (422) until the
 buyer removes it; `docs/OWNER-HANDBOOK.md` §5 says how to mark and unmark one.
 

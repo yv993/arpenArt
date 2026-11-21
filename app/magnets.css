@@ -34,6 +34,10 @@
   font-size: 1.25rem;
   color: var(--ink);
 }
+/* the shared promise under the price, centred with the head */
+.ap-mf__head .ap-honest {
+  margin-inline: auto;
+}
 
 /* ---- the whole set ------------------------------------------------------ */
 .ap-mf__allhead {

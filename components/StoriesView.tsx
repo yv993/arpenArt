@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import PhotoLightbox from "./PhotoLightbox";
+import ReadingPanel from "./ReadingPanel";
 import StoriesPeek, { type PeekControl } from "./StoriesPeek";
 import { stories, type Story } from "@/lib/content";
 import shots from "@/lib/stories.json";
@@ -113,6 +114,54 @@ export default function StoriesView() {
   const [stack, setStack] = useState(false);
   /** which story is on screen: −1 is the cover */
   const [active, setActive] = useState(-1);
+  /** the footer band has reached the rail (see the effect below) */
+  const [footIn, setFootIn] = useState(false);
+  /** whose interview is open in the reading panel, and what opened it */
+  const [reading, setReading] = useState<number | null>(null);
+  const readOpener = useRef<HTMLElement | null>(null);
+  const readStory = reading === null ? undefined : stories.entries[reading];
+  // THE PANEL IS THE STACK'S (review fix, 2026-11-21): a window narrowed
+  // under 861px, a tablet turned, reduced motion switched on — the stack
+  // goes, its opener unmounts, and the panel used to stay over the phone
+  // layout with the page locked behind it. It closes with the stack, and
+  // focus goes to the same story's own disclosure, which takes its place.
+  useEffect(() => {
+    if (stack || reading === null) return;
+    const id = stories.entries[reading]?.id;
+    setReading(null);
+    requestAnimationFrame(() => document.getElementById(id ?? "")?.querySelector<HTMLElement>(".ap-st__more summary")?.focus());
+  }, [stack, reading]);
+  const rail = useRef<HTMLElement | null>(null);
+
+  // THE YEAR RAIL STEPS ASIDE FOR THE FOOTER (look review, 2026-11-21): it is
+  // fixed at z 5, so at the page's end 2024 / 2023 / 2022 printed over the
+  // navy footer (199px of overlap at 1440×900). The footer shows from the
+  // bottom edge of <main> — fixed beneath it under the curtain reveal, after
+  // it in flow without — so the rail is off once that edge rises past the
+  // rail's own foot. A per-frame read of two rects; no observer can see a
+  // footer that is fixed in the viewport the whole time.
+  useEffect(() => {
+    if (!stack) return;
+    const main = document.getElementById("main");
+    if (!main) return;
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const r = rail.current;
+      if (r) setFootIn(main.getBoundingClientRect().bottom < r.getBoundingClientRect().bottom);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [stack]);
   /** where each story's sheet is fully in place, in page scroll — read from
    *  its own ScrollTrigger on every refresh, so the rail can jump there */
   const starts = useRef<number[]>([]);
@@ -524,7 +573,25 @@ export default function StoriesView() {
                         </p>
                       );
                     })}
-                    {story.more && (
+                    {/* THE INTERVIEW, ON THE STACK: its own reading panel
+                        (ReadingPanel, look review 2026-11-21) — it used to
+                        open as a 30svh well inside the sheet. The phone's
+                        flowing column keeps the disclosure below. */}
+                    {story.more && stack && (
+                      <button
+                        type="button"
+                        className="ap-st__read"
+                        data-reveal
+                        aria-haspopup="dialog"
+                        onClick={(e) => {
+                          readOpener.current = e.currentTarget;
+                          setReading(si);
+                        }}
+                      >
+                        <span>{story.more.label}</span>
+                      </button>
+                    )}
+                    {story.more && !stack && (
                       <details className="ap-st__more" data-reveal>
                         {/* the label in its own box: on a phone the summary
                             grows to a 44px target and the underline stays on
@@ -654,9 +721,10 @@ export default function StoriesView() {
 
       {/* the timeline rail — desktop with motion only, where the stack runs;
           hidden while the cover is up, whose index is the navigation there
-          (and whose right column the rail sat on top of, measured at 1024) */}
+          (and whose right column the rail sat on top of, measured at 1024),
+          and again once the footer band reaches it */}
       {stack && (
-        <nav className="ap-st__rail" aria-label="Jump to a story" data-on={active >= 0 || undefined}>
+        <nav className="ap-st__rail" ref={rail} aria-label="Jump to a story" data-on={(active >= 0 && !footIn) || undefined}>
           <ol>
             {stories.entries.map((s, i, all) => {
               const year = railLabel(s);
@@ -682,6 +750,18 @@ export default function StoriesView() {
             })}
           </ol>
         </nav>
+      )}
+
+      {stack && readStory?.more && (
+        <ReadingPanel
+          title={readStory.title}
+          label={readStory.more.label}
+          lang={readStory.more.lang}
+          paragraphs={readStory.more.paragraphs}
+          credit={readStory.more.credit}
+          opener={readOpener.current}
+          onClose={() => setReading(null)}
+        />
       )}
 
       {lb && lbStory && lbShots.length > 0 && (

@@ -235,7 +235,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--ink-solid) 88%, transparent);
   color: var(--cream);
-  font-size: 11.5px;
+  font-size: var(--t-label);
   letter-spacing: 0.08em;
   line-height: 1.4;
   opacity: 0;
@@ -347,7 +347,7 @@
      edge to edge, its first picture on the gutter */
   .ap-cloud__choose {
     margin: 14px 0 0;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--cream) 78%, transparent);
@@ -409,7 +409,7 @@
     background: none;
     color: var(--cream);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;
@@ -462,7 +462,7 @@
   }
   .ap-cloud__series {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--cream) 72%, transparent);
@@ -486,7 +486,7 @@
     border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--cream) 34%, transparent);
     color: color-mix(in srgb, var(--cream) 78%, transparent);
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     transition: background 0.25s ease, color 0.25s ease;
@@ -721,7 +721,11 @@
     opacity: 0;
     visibility: hidden;
     will-change: transform, opacity;
-    filter: drop-shadow(0 0 42px rgba(239, 171, 35, 0.34));
+    /* the disc's light (--sun-b, written by Sun.tsx on the dark keys) WITH
+       its own glow: an inline `filter` replaced this drop-shadow, and the
+       twin lost the bloom the real disc keeps on its wrapper (review fix,
+       2026-11-21) */
+    filter: brightness(var(--sun-b, 1)) drop-shadow(0 0 42px rgba(239, 171, 35, 0.34));
   }
 
   /* A vignette over the WHOLE frame rather than a panel behind the words.
@@ -970,7 +974,7 @@
   }
   .ap-cloud__strip-l {
     margin: 0 4px 0 0;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1162,7 +1166,7 @@
   }
   .ap-cloud__series {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--cream) 72%, transparent);
@@ -1221,7 +1225,7 @@
     border: 1px solid color-mix(in srgb, var(--cream) 34%, transparent);
     background: none;
     color: color-mix(in srgb, var(--cream) 78%, transparent);
-    font-size: 11px;
+    font-size: var(--t-label);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;

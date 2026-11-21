@@ -144,7 +144,7 @@
   padding: 0 10px;
   background: var(--paper);
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: var(--t-label);
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;

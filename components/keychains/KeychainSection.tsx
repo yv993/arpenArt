@@ -5,7 +5,7 @@ import gsap from "gsap";
 import KeychainCard, { KEYCHAIN_PRICE } from "./KeychainCard";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { isSoldOut, priceTbc } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc } from "@/lib/content";
 import type { Keychain, KeychainWall } from "@/types/keychain";
 
 // ============================================================================
@@ -193,6 +193,7 @@ export default function KeychainSection({
             </>
           )}
         </p>
+        <p className="ap-honest">{honestLine}</p>
       </div>
 
       {/* ---- the endless wall --------------------------------------------- */}
@@ -256,7 +257,10 @@ export default function KeychainSection({
                   which. The rack's button now carries the price its own card
                   prints («Keychain no. 01 · 1,500 ֏»), so each of the 48 names
                   is unique and the visible label still begins the name. No new
-                  words: only what the card already shows. */}
+                  words: only what the page already shows. (The card's own
+                  caption no longer repeats the price — look review,
+                  2026-11-21: it is said once in the head and under every
+                  card on the wall, and the rack printed it a third time.) */}
               <button
                 type="button"
                 className="ap-kc__rackadd"
@@ -269,9 +273,7 @@ export default function KeychainSection({
                   : {k.title}, {priceText(KEYCHAIN_PRICE)}
                 </span>
               </button>
-              <p className="ap-kc__rackname">
-                {k.title} · {priceText(KEYCHAIN_PRICE)}
-              </p>
+              <p className="ap-kc__rackname">{k.title}</p>
               <p className="ap-kc__added" role="status">
                 {added === k.id ? wall.added : ""}
               </p>
