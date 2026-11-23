@@ -18,6 +18,10 @@ import type { FloatCat } from "./FloatShop";
 // were, only moved. The notes below travelled with them.
 // ============================================================================
 
+// THE SUN KEEPS CLEAR OF THIS RING (Sun.tsx RING_REACH, 2026-11-23): it was
+// measured that the cards reach the room's centre plus 0.58 of its height.
+// Change RING_R, CARD_W, the camera or the tilt and that number must be
+// measured again (imgss/look-2026-11-21/arpine-q/ring-extent.mjs).
 const RING_R = 6.2;
 const HELIX_R = 6.4;
 const HELIX_RISE = 0.78;

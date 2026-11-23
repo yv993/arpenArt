@@ -88,7 +88,40 @@ const JOURNEY_W = 0.29;
  *  1440×900, kept for a page without the section (measure() converts). */
 /** `b` is the disc's brightness (1 when left out) — see «DIMMED BY LIGHT,
  *  NOT BY GLASS» at the cloud keys */
-type Key = { p: number; x: number; y: number; s: number; o: number; b?: number; hx?: boolean; home?: boolean; c?: number };
+type Key = {
+  p: number;
+  x: number;
+  y: number;
+  s: number;
+  o: number;
+  b?: number;
+  hx?: boolean;
+  home?: boolean;
+  c?: number;
+  /** placed in the home shop ROOM's pass, as `c` is in the cloud's: 0 is
+   *  the room's top at the screen's foot, 1 its bottom at the screen's top */
+  room?: number;
+  /** x and size from the room's right-hand LANE (see RING_REACH), not from
+   *  `x`/`s` — those stay as the fallback for a room that never went live */
+  lane?: boolean;
+};
+
+/** WHERE THE SHOP RING'S CARDS REACH, for «no sun between the cards» in the
+ *  shop room too (Vardan's pick on Arpine's choices page, 2026-11-23,
+ *  question 2b). Measured over a full turn at six desktop sizes
+ *  (imgss/look-2026-11-21/arpine-q/ring-extent.mjs): the cards' right edge
+ *  is the room's centre plus 0.578–0.581 of its HEIGHT — the camera's fov is
+ *  vertical, so the ring scales with the room's height, never its width.
+ *  0.6 adds a hovered card's growth. Re-measure if FloatShopCanvas's
+ *  RING_R, CARD_W, camera or tilt changes. */
+const RING_REACH = 0.6;
+/** clear air between the cards' reach and the sun's box (rays included) */
+const LANE_PAD = 24;
+/** the sun's box in the lane: 110–170px, as the margin allows. On a narrow
+ *  screen (1024×768 leaves 67px) it stands partly past the screen's edge,
+ *  as the cloud arc's apex already does, rather than over a card */
+const LANE_MIN = 110;
+const LANE_MAX = 170;
 const PATH: Key[] = [
   { p: 0.0, x: 0, y: 0, s: 1, o: 1, home: true }, // start: over the hills, right of her
   // IT LIFTS FIRST, straight up (~150px of scroll), to 0.22 of the screen —
@@ -162,8 +195,26 @@ const PATH: Key[] = [
   { p: 0.167, x: 0.938, y: 0.617, s: 0.45, o: 0.92, b: 0.6, c: 0.193 }, // cloud — into the right margin, the arc begins
   { p: 0.267, x: 0.983, y: 0.42, s: 0.45, o: 0.92, b: 0.6, c: 0.488 }, // cloud — its apex, out at the screen's edge
   { p: 0.404, x: 0.926, y: 0.311, s: 0.45, o: 0.92, b: 0.58, c: 0.891 }, // cloud — and back in as it leaves
-  { p: 0.55, x: 0.74, y: 0.6, s: 0.6, o: 0.9, b: 0.54 }, // gallery — dark
-  { p: 0.76, x: 0.22, y: 0.3, s: 0.7, o: 0.66 }, // shop — paper
+  // gallery — dark. Placed by the shop ROOM's pass (−0.12) since the lane
+  // (2026-11-23): at document 0.55 it fell AFTER the room had begun to
+  // enter (0.51–0.54 at six sizes), the curve squeezed the two keys
+  // together and the sun leapt ~290px in one wheel notch. The gallery
+  // fills the screen from −0.18 to 0.00 of that pass and the cloud's last
+  // key sits at −0.31 to −0.34 (keyprobe.mjs), so −0.12 is over the dark
+  // band at every size, in order.
+  { p: 0.55, room: -0.12, x: 0.74, y: 0.6, s: 0.6, o: 0.9, b: 0.54 },
+  // THE SHOP ROOM: the right-hand lane, clear of the ring (RING_REACH). It
+  // used to cross the room at 0.22 of the width, behind the product cards.
+  // In the lane from the moment the cards come up the screen until the room
+  // has gone over the top; it drifts up the lane while the room passes, and
+  // only leaves it for the studio once the cards are off the screen.
+  // (in the lane by 0.04 of the pass: the far row of cards shows from about
+  // 0.05 — at 0.22 the sun was still crossing to the lane over them, 129px
+  // into a card at 1280×720, measured by lane-check.mjs)
+  { p: 0.7, room: 0.04, lane: true, x: 0.94, y: 0.62, s: 0.36, o: 0.7 }, // shop — the cards come up
+  { p: 0.76, room: 0.5, lane: true, x: 0.94, y: 0.34, s: 0.36, o: 0.7 }, // shop — the room fills the screen
+  { p: 0.8, room: 0.78, lane: true, x: 0.94, y: 0.24, s: 0.36, o: 0.72 }, // shop — the room going over the top
+  { p: 0.84, room: 1, lane: true, x: 0.94, y: 0.36, s: 0.36, o: 0.75 }, // shop — the cards are off the screen
   { p: 0.93, x: 0.58, y: 0.78, s: 0.9, o: 0.82 }, // studio — paper
   // IT SETS. Measured, not guessed: the footer is 310px tall and the sun is
   // ~536px, so it cannot sit inside without covering something — the first
@@ -673,16 +724,27 @@ export default function Sun() {
       // monotone() needs, whatever the page's proportions
       const max = document.documentElement.scrollHeight - vh;
       placedMax = max;
+      // the shop room, when its ring is live (FloatShop's [data-live]): its
+      // pass places the `room` keys, its height sets the ring's reach
+      const room = document.querySelector<HTMLElement>(".ap-fs[data-live]");
+      const rr = room?.getBoundingClientRect();
+      const roomTop = rr ? rr.top + window.scrollY : 0;
+      const roomH = rr ? rr.height : 0;
+      const reach = rr ? rr.left + rr.width / 2 + RING_REACH * roomH : 0;
+      const laneW = Math.min(LANE_MAX, Math.max(LANE_MIN, vw - reach - 2 * LANE_PAD));
+      const laneX = reach + LANE_PAD + laneW / 2;
+      const inLane = (k: Key) => !!k.lane && roomH > 0;
       const ps: number[] = [];
       for (const k of PATH) {
         let p = k.c !== undefined && cloudH > 0 && max > 0 ? (cloudTop - vh + k.c * (cloudH + vh)) / max : k.p;
+        if (k.room !== undefined && roomH > 0 && max > 0) p = (roomTop - vh + k.room * (roomH + vh)) / max;
         if (ps.length && !(p > ps[ps.length - 1])) p = ps[ps.length - 1] + 1e-4;
         ps.push(p);
       }
       curve = {
-        x: monotone(ps, PATH.map((k) => (k.p === 0 || k.hx ? home.x : k.x * vw))),
+        x: monotone(ps, PATH.map((k) => (k.p === 0 || k.hx ? home.x : inLane(k) ? laneX : k.x * vw))),
         y: monotone(ps, PATH.map((k) => (k.p === 0 ? home.y : k.y * vh))),
-        s: monotone(ps, PATH.map((k) => (k.home ? k.s : (k.s * JOURNEY_W * vw) / home.w))),
+        s: monotone(ps, PATH.map((k) => (k.home ? k.s : inLane(k) ? laneW / home.w : (k.s * JOURNEY_W * vw) / home.w))),
         o: monotone(ps, PATH.map((k) => k.o)),
         b: monotone(ps, PATH.map((k) => k.b ?? 1)),
       };
