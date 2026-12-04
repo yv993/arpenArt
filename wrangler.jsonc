@@ -1,0 +1,68 @@
+// THE CLOUDFLARE WORKER THAT RUNS THIS SITE. docs/CLOUDFLARE.md explains each
+// part, how to deploy, and where the secrets go. No secret belongs in this
+// file: it is in Git, and the repository is public.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Workers Builds refuses to build unless this matches the Worker's name in
+  // the Cloudflare dashboard.
+  "name": "arpenart",
+  // Our own entry: it serves the picture folders from R2 and hands everything
+  // else to the Next.js site that OpenNext builds into .open-next/worker.js.
+  "main": "cloudflare/worker.ts",
+  // At most the date of the workerd that the pinned wrangler ships, or local
+  // runs refuse to start.
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // Next.js needs Node's APIs (node:crypto, Buffer, process.env)
+    "nodejs_compat",
+    // fetch() reaches Resend and Turnstile over the public internet
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    // THE FOLDERS OF /public, served from R2 by cloudflare/worker.ts. Without
+    // this list, Cloudflare's built-in file hosting would answer for them
+    // first, and it cannot send part of a file: Safari then refuses to play
+    // the films. It must name every folder of /public: scripts/media.mjs
+    // fails the build and CI when it does not, so a new folder cannot be
+    // forgotten.
+    "run_worker_first": [
+      "/art/*",
+      "/brand/*",
+      "/cart/*",
+      "/globe/*",
+      "/hero/*",
+      "/map/*",
+      "/products/*",
+      "/puzzle/*",
+      "/stockists/*",
+      "/stories/*",
+      "/studio/*"
+    ],
+    // OpenNext requires both whenever run_worker_first is used: Next.js serves
+    // a public file only at its exact address, never as /foo for /foo.html,
+    // and never answers a missing file with another one.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "r2_buckets": [
+    // Private: no r2.dev address and no custom domain, so the files are
+    // reachable only through this Worker.
+    { "binding": "MEDIA", "bucket_name": "arpenart-media" }
+  ],
+  // NOT SECRET, AND REPLACED ON EVERY DEPLOY. Settings typed into the
+  // dashboard as plain "Text" are deleted by the next deploy; secrets go in
+  // as type "Secret", which deploys never touch.
+  "vars": {
+    // The address the site answers on until it has its own domain. Share
+    // pictures, JSON-LD and sign-in links point here (lib/site.ts). It never
+    // opens the site to search engines: only NEXT_PUBLIC_SITE_URL does that.
+    // scripts/cf-build.mjs also hands it to the build, for the pages that are
+    // made in advance.
+    "SITE_ORIGIN": ""
+  },
+  // Workers Logs: an order that no email or webhook took is written to the
+  // log (app/api/order/route.ts), and this is where it can be read.
+  "observability": { "enabled": true }
+}

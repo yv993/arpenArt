@@ -34,3 +34,10 @@ scratchpad/*.jpg
 scratchpad/*.log
 scratchpad/*-rows.json
 scratchpad/*-match.json
+
+# Cloudflare: OpenNext's build, wrangler's local state (the local test R2
+# among it), the Worker's generated types, and local Worker secrets
+.open-next/
+.wrangler/
+cloudflare/worker-configuration.d.ts
+.dev.vars*

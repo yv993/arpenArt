@@ -1,6 +1,11 @@
-# What this checks: types, a production build, then the built app answering on
-# every page and API route, with the security headers next.config.mjs promises
-# (scripts/smoke.mjs).
+# What this checks, in two jobs that run side by side:
+#  - check: types, a production build, then the built app answering on every
+#    page and API route, with the security headers next.config.mjs promises
+#    (scripts/smoke.mjs). This is the site as Vercel runs it.
+#  - cloudflare: the same site as Cloudflare runs it (docs/CLOUDFLARE.md): the
+#    Worker built the way Workers Builds builds it, run on workerd (Cloudflare's
+#    runtime) with a local R2, against the same smoke test. It also fails when a
+#    picture or film of /public is not in R2 under its current content.
 #
 # WHAT IT DOES NOT DO (2026-11-01): hold anything back. Vercel deploys every
 # push to main by itself and does not wait for this workflow. Type and build
@@ -82,3 +87,59 @@ jobs:
       - name: Server log
         if: failure()
         run: cat next-start.log || true
+
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # every picture and film is in R2 under its current content: a file
+      # added or changed without `npm run media:upload` stops here
+      - run: npm run media:check
+
+      - run: npm run cf:build
+
+      - run: npm run cf:typecheck
+
+      # what would be uploaded, without an account: prints the Worker's size
+      # (Cloudflare's limit is 64 MiB) and its bindings
+      - run: npx wrangler deploy --dry-run --outdir .wrangler/dist
+
+      # a local R2 with two folders: hero/ holds the film the smoke test asks
+      # for in parts, brand/ the picture it checks the cache of. Every other
+      # folder is answered from the deploy's own copy, the Worker's fallback.
+      - run: npm run media:seed-local -- hero brand
+
+      - name: Start the Worker
+        run: |
+          nohup npx opennextjs-cloudflare preview --port 8787 > worker.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://localhost:8787/robots.txt; then
+              echo "the Worker answered after ${i} s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "the Worker did not answer within 90 s"
+          cat worker.log
+          exit 1
+
+      - run: npm run smoke
+        env:
+          SMOKE_BASE: http://localhost:8787
+          SMOKE_PROD: "1"
+
+      - name: Worker log
+        if: failure()
+        run: cat worker.log || true

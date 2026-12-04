@@ -234,6 +234,34 @@ if (brand) {
     "picture cache",
   );
 }
+// A FILM IS SENT IN PARTS: Safari plays video only from a server that answers
+// a Range request with 206 and the bytes asked for. On Cloudflare that is
+// cloudflare/worker.ts reading R2; Cloudflare's built-in file hosting sends
+// whole files only, so a film served from it fails here.
+const film = (() => {
+  try {
+    return readdirSync(new URL("../public/hero", import.meta.url))
+      .filter((f) => f.endsWith(".mp4"))
+      .sort()[0];
+  } catch {
+    return undefined;
+  }
+})();
+if (film) {
+  checks.push({
+    method: "GET",
+    path: `/hero/${film}`,
+    expect: 206,
+    init: { headers: { Range: "bytes=0-1" } },
+    verify: (res, text) => {
+      const range = res.headers.get("content-range") || "";
+      if (!/^bytes 0-1\/\d+$/.test(range)) return `Content-Range is ${range || "(none)"}, not bytes 0-1/<size>`;
+      // two bytes read as text are one or two characters; the whole film would be thousands
+      return text.length >= 1 && text.length <= 2 ? null : `${text.length} characters sent, not 2 bytes`;
+    },
+    note: "film in parts",
+  });
+}
 const notPictureCached = (res) =>
   (res.headers.get("cache-control") || "").includes(DAY) ? `a page with the pictures' ${DAY}` : null;
 get("/shop");
