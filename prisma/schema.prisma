@@ -1,0 +1,574 @@
+// The shop's database. prisma/README.md explains each table.
+//
+// Prisma cannot express the CHECK constraints, the stock triggers or the
+// sellable_variants view. They are SQL, in migrations/*_rules. Read every new
+// migration before applying it: it must not drop any of them.
+//
+// Money is whole Armenian dram. An empty price means "Price in Arpine's reply".
+
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// PRODUCTS
+// ---------------------------------------------------------------------------
+
+enum CategoryStatus {
+  open
+  soon
+  hidden
+
+  @@map("category_status")
+}
+
+enum ItemStatus {
+  active
+  hidden
+  archived
+
+  @@map("item_status")
+}
+
+enum PriceMode {
+  /// the category's base_price
+  category
+  /// the variant's own price
+  fixed
+  /// no price on the site; Arpine names it in her reply
+  on_request
+
+  @@map("price_mode")
+}
+
+enum StockMode {
+  made_to_order
+  tracked
+
+  @@map("stock_mode")
+}
+
+model Category {
+  /// also the URL and the cart's `cat`, so it never changes
+  slug        String         @id
+  name        String
+  status      CategoryStatus @default(hidden)
+  /// what the buyer chooses (Format, Style, Size); empty = no choice
+  optionLabel String?        @map("option_label")
+  basePrice   Int?           @map("base_price")
+  sort        Int            @default(0)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  products Product[]
+  images   Image[]
+
+  @@map("categories")
+}
+
+/// One of Arpine's illustrations. One artwork can be on many products.
+model Artwork {
+  /// text, because the leading zero matters: "05"
+  id          String  @id
+  title       String?
+  description String?
+
+  products Product[]
+  images   Image[]
+
+  @@map("artworks")
+}
+
+/// One design or item. Codes repeat between categories (magnet 05 and
+/// keychain 05 are different things), so only category + code names one.
+model Product {
+  id           Int        @id @default(autoincrement())
+  categorySlug String     @map("category_slug")
+  code         String
+  /// the kind of an Armenia Eternal piece: sq, a6, sc or ru
+  kind         String?
+  /// empty = the site builds one, such as "Magnet no. 12"
+  name         String?
+  artworkId    String?    @map("artwork_id")
+  status       ItemStatus @default(active)
+  sort         Int        @default(0)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category  @relation(fields: [categorySlug], references: [slug], onDelete: Restrict, onUpdate: Restrict)
+  artwork  Artwork?  @relation(fields: [artworkId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  variants Variant[]
+  images   Image[]
+
+  @@unique([categorySlug, code])
+  /// the target of the variants' two-column link
+  @@unique([id, categorySlug])
+  @@index([artworkId])
+  @@map("products")
+}
+
+/// What a buyer buys. Every product has at least one.
+model Variant {
+  id           Int        @id @default(autoincrement())
+  productId    Int        @map("product_id")
+  categorySlug String     @map("category_slug")
+  sku          String     @unique
+  /// "Silk square"; "" = the product has no choice
+  optionValue  String     @default("") @map("option_value")
+  /// the cart line's `art` and `variant` for this item; "" = the line has none
+  cartArt      String     @default("") @map("cart_art")
+  cartVariant  String     @default("") @map("cart_variant")
+  priceMode    PriceMode  @default(category) @map("price_mode")
+  /// set only when price_mode is fixed
+  price        Int?
+  stockMode    StockMode  @default(made_to_order) @map("stock_mode")
+  /// changed only by adding a stock movement (a trigger refuses anything else)
+  stockQty     Int        @default(0) @map("stock_qty")
+  soldOut      Boolean    @default(false) @map("sold_out")
+  status       ItemStatus @default(active)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// both columns, so a variant cannot sit in another category than its product
+  product        Product         @relation(fields: [productId, categorySlug], references: [id, categorySlug], onDelete: Restrict, onUpdate: Restrict)
+  orderLines     OrderLine[]
+  stockMovements StockMovement[]
+
+  @@unique([productId, optionValue])
+  @@unique([categorySlug, cartArt, cartVariant])
+  @@map("variants")
+}
+
+enum ImageRole {
+  main
+  gallery
+  back
+  worn
+  wall
+  strip
+  mockup
+  cutout
+
+  @@map("image_role")
+}
+
+enum ImageSize {
+  xs
+  sm
+  md
+  full
+  lg
+
+  @@map("image_size")
+}
+
+/// One picture. It belongs to exactly one category, product or artwork (a
+/// CHECK). The files themselves are in public/.
+model Image {
+  id           Int       @id @default(autoincrement())
+  /// where the project keeps it: "<list>/<id>" or "<list>/<id>/<view>"
+  key          String    @unique
+  categorySlug String?   @map("category_slug")
+  productId    Int?      @map("product_id")
+  artworkId    String?   @map("artwork_id")
+  role         ImageRole
+  averageColor String?   @map("average_color")
+  hasAlpha     Boolean?  @map("has_alpha")
+  sort         Int       @default(0)
+
+  category Category?   @relation(fields: [categorySlug], references: [slug], onDelete: Restrict, onUpdate: Restrict)
+  product  Product?    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  artwork  Artwork?    @relation(fields: [artworkId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  files    ImageFile[]
+
+  @@index([categorySlug])
+  @@index([productId])
+  @@index([artworkId])
+  @@map("images")
+}
+
+/// One size of a picture. Width and height are empty when the project does
+/// not record them.
+model ImageFile {
+  imageId Int       @map("image_id")
+  size    ImageSize
+  /// the public address, such as /products/scarf-01.webp
+  path    String
+  width   Int?
+  height  Int?
+
+  image Image @relation(fields: [imageId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([imageId, size])
+  @@map("image_files")
+}
+
+enum StockReason {
+  initial
+  restock
+  order
+  cancel
+  correction
+
+  @@map("stock_reason")
+}
+
+/// Why a tracked variant's count changed. Rows are only ever added; a trigger
+/// applies each one to variants.stock_qty.
+model StockMovement {
+  id             Int         @id @default(autoincrement())
+  variantId      Int         @map("variant_id")
+  orderLineId    Int?        @map("order_line_id")
+  /// -2 = two sold, 10 = ten made
+  delta          Int
+  reason         StockReason
+  /// one per action, so a double click cannot count twice
+  idempotencyKey String      @unique @map("idempotency_key")
+  actor          String
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  variant   Variant    @relation(fields: [variantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// both columns, so the order line is for this same variant
+  orderLine OrderLine? @relation(fields: [orderLineId, variantId], references: [id, variantId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([variantId, createdAt])
+  @@index([orderLineId])
+  @@map("stock_movements")
+}
+
+enum CatalogueEntity {
+  category
+  product
+  variant
+  delivery_option
+  stockist
+
+  @@map("catalogue_entity")
+}
+
+/// Who changed what in the admin page. No link to the changed row, so the
+/// history outlives it.
+model CatalogueChange {
+  id        Int             @id @default(autoincrement())
+  entity    CatalogueEntity
+  entityKey String          @map("entity_key")
+  field     String
+  oldValue  String?         @map("old_value")
+  newValue  String?         @map("new_value")
+  actor     String
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entity, entityKey, createdAt])
+  @@map("catalogue_changes")
+}
+
+// ---------------------------------------------------------------------------
+// ORDERS AND MESSAGES
+// ---------------------------------------------------------------------------
+
+/// Only the email. Names, phones and addresses stay on each order, because
+/// an unverified form must not change what another order says.
+model Customer {
+  id        Int      @id @default(autoincrement())
+  /// lower case (a CHECK)
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  orders          Order[]
+  contactMessages ContactMessage[]
+
+  @@map("customers")
+}
+
+enum OrderStatus {
+  received
+  confirmed
+  paid
+  sent
+  collected
+  done
+  cancelled
+
+  @@map("order_status")
+}
+
+model Order {
+  /// internal; buyers and Arpine see `ref`
+  id             Int      @id @default(autoincrement())
+  /// AR-XXXXX
+  ref            String   @unique
+  /// one per press of Send, so a repeated request is one order
+  idempotencyKey String   @unique @map("idempotency_key")
+  customerId     Int?     @map("customer_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // The buyer, as written on this order. Required until it is anonymised,
+  // then all empty (a CHECK).
+  name      String?
+  email     String?
+  phone     String?
+  note      String?
+  /// empty when the box was not ticked, which /api/order allows
+  consentAt DateTime? @map("consent_at") @db.Timestamptz(3)
+
+  // Copied from the delivery choice. Deliberately not a link: an option the
+  // database does not have yet must not stop an order from being saved.
+  deliveryId           String  @map("delivery_id")
+  deliveryLabel        String  @map("delivery_label")
+  deliveryEta          String  @map("delivery_eta")
+  deliveryPrice        Int     @map("delivery_price")
+  deliveryNeedsAddress Boolean @map("delivery_needs_address")
+  address              String?
+  city                 String?
+  postcode             String?
+  country              String?
+
+  currency       String @default("AMD") @db.Char(3)
+  /// the lines that have a price
+  goodsTotal     Int    @map("goods_total")
+  /// goods_total + delivery_price (a CHECK): what the site showed
+  siteTotal      Int    @map("site_total")
+  /// how many lines wait for Arpine's price
+  unpricedLines  Int    @default(0) @map("unpriced_lines")
+  /// what Arpine confirmed; empty until she does
+  confirmedTotal Int?   @map("confirmed_total")
+
+  status         OrderStatus @default(received)
+  confirmedAt    DateTime?   @map("confirmed_at") @db.Timestamptz(3)
+  paidAt         DateTime?   @map("paid_at") @db.Timestamptz(3)
+  paymentMethod  String?     @map("payment_method")
+  sentAt         DateTime?   @map("sent_at") @db.Timestamptz(3)
+  trackingNumber String?     @map("tracking_number")
+  /// only Arpine sees this
+  adminNote      String?     @map("admin_note")
+
+  anonymisedAt DateTime? @map("anonymised_at") @db.Timestamptz(3)
+
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  lines         OrderLine[]
+  events        OrderEvent[]
+  notifications Notification[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([customerId])
+  @@map("orders")
+}
+
+/// One line, with its words and prices copied as they were that day. It must
+/// read the same after the catalogue changes.
+model OrderLine {
+  id           Int     @id @default(autoincrement())
+  orderId      Int     @map("order_id")
+  position     Int
+  /// the cart's `cat`, `art` and `variant`; "" = the line has none
+  categorySlug String  @map("category_slug")
+  itemCode     String  @default("") @map("item_code")
+  optionLabel  String  @default("") @map("option_label")
+  /// empty for a line that names no exact item, which the order rules allow
+  variantId    Int?    @map("variant_id")
+  qty          Int
+  /// empty = "Price in Arpine's reply"; line_total is then empty too (a CHECK)
+  unitPrice    Int?    @map("unit_price")
+  lineTotal    Int?    @map("line_total")
+  name         String
+  /// the buyer's words: "Postcards [Single card] (illustration no. 05)"
+  label        String
+  /// Arpine's own file number, where it differs from the shop's
+  sourceFile   String? @map("source_file")
+  pictureUrl   String? @map("picture_url")
+  pageUrl      String  @map("page_url")
+
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  variant        Variant?        @relation(fields: [variantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  stockMovements StockMovement[]
+
+  @@unique([orderId, position])
+  @@unique([orderId, categorySlug, itemCode, optionLabel])
+  /// the target of the stock movements' two-column link
+  @@unique([id, variantId])
+  @@index([variantId])
+  @@map("order_lines")
+}
+
+enum OrderEventKind {
+  created
+  status
+  price
+  note
+  resend
+
+  @@map("order_event_kind")
+}
+
+/// An order's history. No free text: personal notes belong in
+/// orders.admin_note, which anonymising clears.
+model OrderEvent {
+  id         Int            @id @default(autoincrement())
+  orderId    Int            @map("order_id")
+  kind       OrderEventKind
+  fromStatus OrderStatus?   @map("from_status")
+  toStatus   OrderStatus?   @map("to_status")
+  /// the new confirmed total, for a price event
+  amount     Int?
+  /// "site" or a short admin name, never an email address (a CHECK)
+  actor      String
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+enum MessageStatus {
+  new
+  replied
+  archived
+
+  @@map("message_status")
+}
+
+model ContactMessage {
+  id           Int           @id @default(autoincrement())
+  customerId   Int?          @map("customer_id")
+  // required until anonymised, then empty (a CHECK)
+  name         String?
+  email        String?
+  message      String?
+  consentAt    DateTime      @map("consent_at") @db.Timestamptz(3)
+  status       MessageStatus @default(new)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  anonymisedAt DateTime?     @map("anonymised_at") @db.Timestamptz(3)
+
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  notifications Notification[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([customerId])
+  @@map("contact_messages")
+}
+
+enum NotificationChannel {
+  owner_email
+  buyer_email
+  webhook
+
+  @@map("notification_channel")
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  failed
+  skipped
+
+  @@map("notification_status")
+}
+
+/// Each email or webhook the site tries to send, for exactly one order or one
+/// message (a CHECK). It holds no text and no address.
+model Notification {
+  id               Int                 @id @default(autoincrement())
+  orderId          Int?                @map("order_id")
+  contactMessageId Int?                @map("contact_message_id")
+  channel          NotificationChannel
+  /// the Idempotency-Key that Resend or the webhook receives
+  idempotencyKey   String              @unique @map("idempotency_key")
+  status           NotificationStatus  @default(pending)
+  attempts         Int                 @default(0)
+  /// a short code such as "http_503", never the raw error
+  lastErrorCode    String?             @map("last_error_code") @db.VarChar(40)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// empty = do not retry
+  nextAttemptAt    DateTime?           @map("next_attempt_at") @db.Timestamptz(3)
+  sentAt           DateTime?           @map("sent_at") @db.Timestamptz(3)
+
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  contactMessage ContactMessage? @relation(fields: [contactMessageId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([orderId])
+  @@index([contactMessageId])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// DELIVERY AND SHOPS
+// ---------------------------------------------------------------------------
+
+model DeliveryOption {
+  id             String   @id
+  label          String
+  eta            String
+  price          Int
+  /// false = a placeholder, not yet Arpine's own figure
+  priceConfirmed Boolean  @default(false) @map("price_confirmed")
+  needsAddress   Boolean  @map("needs_address")
+  active         Boolean  @default(true)
+  sort           Int      @default(0)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("delivery_options")
+}
+
+model Town {
+  id        String  @id
+  name      String
+  region    String
+  /// the town centre, for the country map
+  latitude  Decimal @db.Decimal(10, 7)
+  longitude Decimal @db.Decimal(10, 7)
+  sort      Int     @default(0)
+
+  stockists Stockist[]
+
+  @@map("towns")
+}
+
+/// A shop that sells Arpine's work.
+model Stockist {
+  id               String   @id
+  townId           String   @map("town_id")
+  name             String
+  /// as Arpine sent it: the authoritative address
+  addressHy        String   @map("address_hy")
+  address          String
+  /// the shop's door
+  latitude         Decimal  @db.Decimal(10, 7)
+  longitude        Decimal  @db.Decimal(10, 7)
+  /// true = the pin marks the street, not the building
+  pinIsApproximate Boolean  @default(false) @map("pin_is_approximate")
+  logoPath         String?  @map("logo_path")
+  /// the logo is drawn for a dark background
+  logoForDark      Boolean  @default(false) @map("logo_for_dark")
+  phone            String?
+  hours            String?
+  active           Boolean  @default(true)
+  sort             Int      @default(0)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  town Town @relation(fields: [townId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([townId])
+  @@map("stockists")
+}
+
+// ---------------------------------------------------------------------------
+// SIGN-IN
+// ---------------------------------------------------------------------------
+
+/// Sign-in links already used, so each works once. Only the link's random id:
+/// never the link itself, which is a key.
+model UsedLink {
+  jti       String   @id
+  usedAt    DateTime @default(now()) @map("used_at") @db.Timestamptz(3)
+  /// the row can be deleted after this
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("used_links")
+}

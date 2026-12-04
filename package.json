@@ -8,7 +8,15 @@
     "build:check": "next build",
     "start": "next start -p 4000",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "db:up": "docker compose --env-file prisma/compose.env -f prisma/compose.yaml up -d --wait",
+    "db:down": "docker compose --env-file prisma/compose.env -f prisma/compose.yaml down",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:check": "tsx prisma/seed.ts --check",
+    "db:studio": "prisma studio",
+    "db:typecheck": "tsc --noEmit -p prisma/tsconfig.json"
   },
   "engines": {
     "node": "22.x"
@@ -25,10 +33,14 @@
     "three": "0.171.0"
   },
   "devDependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@types/node": "22.13.1",
     "@types/react": "19.0.8",
     "@types/react-dom": "19.0.3",
     "@types/three": "0.171.0",
+    "prisma": "7.10.1",
+    "tsx": "4.23.15",
     "typescript": "5.7.3"
   }
 }

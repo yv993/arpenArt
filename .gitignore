@@ -7,6 +7,9 @@ out
 *.tsbuildinfo
 next-env.d.ts.bak
 
+# the Prisma client, rebuilt by `npm run db:generate`
+prisma/generated/
+
 # the raw source drop — huge originals, not part of the build
 imgss/
 
