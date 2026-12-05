@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
+import { holdFocus, holdPlace } from "@/lib/giveWay";
 import { FX_MEDIA, POOL, settle } from "@/lib/textfx";
 import { soon } from "@/lib/content";
 import { openSoon } from "./Soon";
@@ -17,6 +18,11 @@ import type { RoomSpin, Spot } from "./FloatShopCanvas";
  *  390x844). Requested when `live` turns true; warmed in idle time on the
  *  moved layer (below), so a desktop visitor's room arrives as before. */
 const FloatShopCanvas = dynamic(() => import("./FloatShopCanvas"), { ssr: false });
+
+/** Set once the room has had to give way (dropRoom): until a reload, coming
+ *  back to the home page goes straight to the grid. Trying again would swap
+ *  the grid for an empty room and back, under a visitor who pressed Back. */
+let roomGone = false;
 
 /** Pins must be torn down in a LAYOUT effect — see the note in MorphHero.
  *  SSR has no window and useLayoutEffect warns there, so it swaps in only
@@ -292,10 +298,45 @@ export default function FloatShop({
       const c = document.createElement("canvas");
       webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
     } catch {}
-    if (webgl && window.matchMedia(DESKTOP).matches && window.matchMedia("(scripting: enabled)").matches) {
+    if (!roomGone && webgl && window.matchMedia(DESKTOP).matches && window.matchMedia("(scripting: enabled)").matches) {
       setLive(true);
     }
   }, []);
+
+  /** THE ROOM IS GONE: its chunk never arrived, or the browser could not
+   *  start the 3D or took it away for good. The section goes back to the plain
+   *  layer every phone gets, until a reload, and lets go of whatever a hand
+   *  was holding. The grid is taller than the room, so a visitor reading
+   *  further down is kept in place, and so is a keyboard reader. */
+  const refocus = useRef<ReturnType<typeof holdFocus>>(null);
+  /** the card the keyboard was on in the bottom sheet, which closes with the
+   *  room: the card keeps the focus but may land below the screen */
+  const sheetCard = useRef<Element | null>(null);
+  const keepPlace = useRef<(() => void) | null>(null);
+  const dropRoom = useCallback(() => {
+    const el = root.current;
+    const section = el?.closest("#shop");
+    const at = document.activeElement;
+    roomGone = true;
+    refocus.current = holdFocus(el);
+    sheetCard.current = section?.querySelector(".ap-cats")?.contains(at) ? at : null;
+    // the cards' entrance was parked behind the room and may never play now
+    section?.setAttribute("data-float-off", "");
+    keepPlace.current = holdPlace(section);
+    grab.current = null;
+    spin.current = { v: 0, held: false };
+    overCard.current = false;
+    setDragging(false);
+    setHovered(null);
+    setLive(false);
+  }, []);
+  useEffect(() => {
+    if (live) return;
+    refocus.current?.(root.current?.closest("#shop")?.querySelector<HTMLElement>(".ap-cats a, .ap-cats button"));
+    sheetCard.current?.scrollIntoView({ block: "nearest" });
+    refocus.current = null;
+    sheetCard.current = null;
+  }, [live]);
 
   // the room's chunk, fetched in idle time on the moved layer — `live`
   // requests it anyway the moment it turns true; this only makes sure the
@@ -366,6 +407,13 @@ export default function FloatShop({
       el.removeEventListener("wheel", onWheel);
       section?.removeAttribute("data-float");
     };
+  }, [live]);
+
+  // after the effect above has handed the grid back (its cleanup runs first)
+  useLayout(() => {
+    if (live) return;
+    keepPlace.current?.();
+    keepPlace.current = null;
   }, [live]);
 
   // the pill's morph — chase, so it eases exactly like the reference's
@@ -675,8 +723,8 @@ export default function FloatShop({
             plain layer, the grid every phone already gets (2026-10-12; the
             `live` gate above runs once, so nothing turns it back on). */}
         {live && (
-          <MapBoundary onError={() => setLive(false)}>
-            <FloatShopCanvas cats={cats} view={view} scrollP={scrollP} spin={spin} spots={spots} onPick={onPick} onPress={onPress} onHover={onHover} onFocus={onFocus} />
+          <MapBoundary onError={dropRoom}>
+            <FloatShopCanvas cats={cats} view={view} scrollP={scrollP} spin={spin} spots={spots} onPick={onPick} onPress={onPress} onHover={onHover} onFocus={onFocus} onGone={dropRoom} />
           </MapBoundary>
         )}
       </div>

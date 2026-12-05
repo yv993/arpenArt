@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
+import { ContextGuard, rendererOr } from "../canvasGuards";
 import Keychain3D, { type Swing } from "./Keychain3D";
 import { add, dram } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
@@ -50,6 +51,8 @@ export default function KeychainStage({
   const dragging = useRef(false);
   const lastX = useRef(0);
   const lastT = useRef(0);
+  /** the browser could not start the 3D, or took it away: the photograph */
+  const drop = useCallback(() => setLive(false), []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -133,9 +136,10 @@ export default function KeychainStage({
                to fit; 9.9 leaves it a margin to swing into */
             camera={{ position: [0, 0, 9.9], fov: 34 }}
             dpr={[1, 1.6]}
-            gl={{ antialias: true, alpha: true }}
+            gl={rendererOr(drop)}
             style={{ touchAction: "pan-y" }}
           >
+            <ContextGuard onGone={drop} />
             <ambientLight intensity={0.5} />
             <directionalLight position={[3, 5, 4]} intensity={1.4} />
             <Suspense fallback={null}>

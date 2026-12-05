@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,11 @@ import { SoonLink, openSoon } from "./Soon";
 import globeShots from "@/lib/globe.json";
 import { categories, globe, home, hrefOf, priceList, soon } from "@/lib/content";
 import { dram } from "@/lib/cart";
+import { holdFocus, holdPlace } from "@/lib/giveWay";
 import { FX_MEDIA } from "@/lib/textfx";
+
+/** useLayoutEffect warns during SSR, so it swaps in only on the client */
+const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** THREE.JS OFF THE CRITICAL PATH (2026-10-05 package, done 2026-10-07):
  *  the Canvas and the sphere are their own chunk, requested only when the
@@ -81,6 +85,10 @@ const PITCH_GEAR = 0.45;
  *  progress, small enough to aim with. */
 const KEY_STEP = 0.32;
 
+/** Set once the sphere has had to give way (dropSphere): until a reload,
+ *  coming back to the home page starts on the link grid. */
+let sphereGone = false;
+
 // The sphere is expensive, so it only mounts once the section is actually on
 // screen, and never at all if the visitor asked for reduced motion or the
 // browser has no WebGL — both fall back to a real, scrollable grid. Phones DO
@@ -89,7 +97,7 @@ const KEY_STEP = 0.32;
 export default function Gallery() {
   const host = useRef<HTMLDivElement | null>(null);
   const [live, setLive] = useState(false);
-  const [ok, setOk] = useState(true);
+  const [ok, setOk] = useState(() => !sphereGone);
   const [dragging, setDragging] = useState(false);
 
   // The picture brought to the centre. State for the info panel, plus a
@@ -158,7 +166,7 @@ export default function Gallery() {
     } catch {
       webgl = false;
     }
-    if (still || !webgl) {
+    if (still || !webgl || sphereGone) {
       setOk(false);
       return;
     }
@@ -263,6 +271,32 @@ export default function Gallery() {
     go();
   }, []);
 
+  /** THE SPHERE IS GONE: its chunk never arrived, or the browser could not
+   *  start the 3D or took it away for good. `ok` false is the link grid; a
+   *  keyboard reader who was on the sphere is put on its first link, and one
+   *  reading further down is kept in place: the grid has its own height. */
+  const refocus = useRef<ReturnType<typeof holdFocus>>(null);
+  const keepPlace = useRef<(() => void) | null>(null);
+  const dropSphere = useCallback(() => {
+    sphereGone = true;
+    refocus.current = holdFocus(host.current);
+    keepPlace.current = holdPlace(host.current?.closest("section"));
+    spin.current.dragging = false;
+    setDragging(false);
+    setChosen(null);
+    setOk(false);
+  }, []);
+  useLayout(() => {
+    if (ok) return;
+    keepPlace.current?.();
+    keepPlace.current = null;
+  }, [ok]);
+  useEffect(() => {
+    if (ok) return;
+    refocus.current?.(host.current?.querySelector<HTMLElement>(".ap-gal__grid a, .ap-gal__grid button"));
+    refocus.current = null;
+  }, [ok]);
+
   const card = chosen !== null ? CARDS[chosen] : null;
   const onPointerMissed = useCallback(() => setChosen(null), []);
 
@@ -294,13 +328,14 @@ export default function Gallery() {
                 optional thing fail alone: `ok` false is the link grid that
                 reduced motion and no-WebGL already get. */}
             {live && (
-              <MapBoundary onError={() => setOk(false)}>
+              <MapBoundary onError={dropSphere}>
                 <GlobeCanvas
                   images={IMAGES}
                   spin={spin}
                   chosenRef={chosenRef}
                   onPick={onPick}
                   onPointerMissed={onPointerMissed}
+                  onGone={dropSphere}
                 />
               </MapBoundary>
             )}

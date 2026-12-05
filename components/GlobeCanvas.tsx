@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
+import { ContextGuard, rendererOr } from "./canvasGuards";
 import { ParticleSphere } from "./ParticleSphere";
 import { CAMERA_Z, type Spin } from "./sphereSpin";
 
@@ -25,20 +26,24 @@ export default function GlobeCanvas({
   chosenRef,
   onPick,
   onPointerMissed,
+  onGone,
 }: {
   images: string[];
   spin: React.RefObject<Spin>;
   chosenRef: React.RefObject<number | null>;
   onPick: (i: number) => void;
   onPointerMissed: () => void;
+  /** the browser could not start the sphere, or took it away for good */
+  onGone: () => void;
 }) {
   return (
     <Canvas
       camera={{ position: [0, 0, CAMERA_Z], fov: 50 }}
       dpr={[1, 1.6]}
-      gl={{ antialias: true, alpha: true }}
+      gl={rendererOr(onGone)}
       onPointerMissed={onPointerMissed}
     >
+      <ContextGuard onGone={onGone} />
       <Suspense fallback={null}>
         <ParticleSphere images={images} spin={spin} chosenRef={chosenRef} onPick={onPick} />
       </Suspense>

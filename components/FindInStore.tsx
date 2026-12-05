@@ -8,6 +8,7 @@ import MapBoundary from "./MapBoundary";
 // pull maplibre-gl and its stylesheet out of the dynamic chunk and into the
 // bundle every visitor downloads.
 import type { StreetApi, StreetState } from "./TownStreet";
+import { holdFocus } from "@/lib/giveWay";
 import { categories, stockistPage, type Stockist, type Town } from "@/lib/content";
 
 // ============================================================================
@@ -64,6 +65,27 @@ const DESKTOP = "(min-width: 861px) and (prefers-reduced-motion: no-preference)"
  *  already knows where its owner is standing. */
 const WIDE = "(min-width: 861px)";
 
+/** Set once the 3D map has had to give way (dropMap): until a reload, coming
+ *  back to this page starts on the flat one. */
+let mapGone = false;
+
+/** HER MAP, FLAT: what the stage holds when the 3D one cannot run, or the
+ *  browser has taken it away. The same two files the relief is built from:
+ *  relief.webp is her painting, carried on past its edges, and mask.png is its
+ *  outline. An SVG mask reads brightness, which is how mask.png is drawn. */
+function FlatMap() {
+  return (
+    <div className="ap-map__stage ap-map__stage--flat" aria-hidden="true">
+      <svg viewBox="0 0 2048 2064">
+        <mask id="ap-map-cut">
+          <image href="/map/mask.png" width="2048" height="2064" preserveAspectRatio="none" />
+        </mask>
+        <image href="/map/relief.webp" width="2048" height="2064" mask="url(#ap-map-cut)" />
+      </svg>
+    </div>
+  );
+}
+
 /** Great-circle kilometres. STRAIGHT LINE, and the page says so out loud: a
  *  road distance would need a routing service, and quoting one without it is
  *  the sort of number that gets somebody lost. */
@@ -103,6 +125,8 @@ export default function FindInStore({ list, logos }: { list: Town[]; logos: stri
    *  state and not a missing image. */
   const hasLogo = (slug?: string) => !!slug && logos.includes(slug);
   const [live, setLive] = useState(false);
+  /** the 3D map cannot run here, or is gone for good: the stage shows FlatMap */
+  const [flat, setFlat] = useState(() => mapGone);
   const [canMap, setCanMap] = useState(false);
   /** the chosen TOWN — this is what the country map's pins select */
   const [sel, setSel] = useState<string | null>(null);
@@ -146,8 +170,11 @@ export default function FindInStore({ list, logos }: { list: Town[]; logos: stri
     // rendered rather than being offered and failing.
     setCanLocate(typeof navigator !== "undefined" && "geolocation" in navigator);
     setCanCopy(typeof navigator !== "undefined" && !!navigator.clipboard?.writeText);
-    if (!webgl || !window.matchMedia("(scripting: enabled)").matches) return;
-    if (window.matchMedia(DESKTOP).matches) setLive(true);
+    if (!window.matchMedia("(scripting: enabled)").matches) return;
+    const desktop = window.matchMedia(DESKTOP).matches;
+    setFlat(desktop && (!webgl || mapGone));
+    if (!webgl) return;
+    setLive(desktop && !mapGone);
     if (window.matchMedia(WIDE).matches) setCanMap(true);
   }, []);
 
@@ -222,6 +249,26 @@ export default function FindInStore({ list, logos }: { list: Town[]; logos: stri
    *  the very town whose map was opening. */
   const select = useCallback((id: string) => setSel(id), []);
   const nameOf = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
+
+  /** THE 3D MAP IS GONE: its chunk never arrived, or the browser could not
+   *  start the 3D or took it away for good. Its town labels are buttons, so a
+   *  keyboard reader who was on one is put on the same town in the list. */
+  const hold = useRef<HTMLDivElement | null>(null);
+  const refocus = useRef<(() => void) | null>(null);
+  const dropMap = useCallback(() => {
+    mapGone = true;
+    const label = document.activeElement?.textContent?.trim();
+    const take = holdFocus(hold.current);
+    const town = list.find((t) => t.town === label) ?? list[0];
+    refocus.current = take && (() => take(document.getElementById(`town-${town?.id}`)?.querySelector("button")));
+    setFlat(true);
+    setLive(false);
+  }, [list]);
+  useEffect(() => {
+    if (live) return;
+    refocus.current?.();
+    refocus.current = null;
+  }, [live]);
 
   /** open THIS town's street map, closing whichever was open */
   const openMap = useCallback((id: string) => {
@@ -377,15 +424,17 @@ export default function FindInStore({ list, logos }: { list: Town[]; logos: stri
             shows it under the same desktop gate the effect tests), holding
             an empty stage of the map's own height until the map mounts into
             it. */}
-        <div className="ap-map__hold">
+        <div className="ap-map__hold" ref={hold}>
           {live ? (
             // a chunk now, so it can fail to arrive (a page left open across
             // a deploy) — next/dynamic would throw that to app/error.tsx and
-            // take the whole directory with it; it falls back to the empty
-            // stage instead, as on a desktop without WebGL (2026-10-05)
-            <MapBoundary onError={() => setLive(false)}>
-              <ArmeniaMap towns={list} sel={sel} cue={stockistPage.cue} onPick={pickFromMap} />
+            // take the whole directory with it; it falls back to her map,
+            // flat, instead, as on a desktop without WebGL
+            <MapBoundary onError={dropMap}>
+              <ArmeniaMap towns={list} sel={sel} cue={stockistPage.cue} onPick={pickFromMap} onGone={dropMap} />
             </MapBoundary>
+          ) : flat ? (
+            <FlatMap />
           ) : (
             <div className="ap-map__stage ap-map__stage--wait" aria-hidden="true" />
           )}

@@ -1771,6 +1771,17 @@
 .ap-map__stage:active {
   cursor: grabbing;
 }
+/* her map, flat (FindInStore's FlatMap): a picture, so nothing to drag */
+.ap-map__stage.ap-map__stage--flat {
+  padding: 20px;
+  touch-action: auto;
+  cursor: default;
+}
+.ap-map__stage--flat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 /* open data has to be credited, quietly */
 .ap-map__credit {
   margin: 8px 0 0;

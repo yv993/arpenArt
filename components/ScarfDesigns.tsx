@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import PhotoLightbox from "./PhotoLightbox";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
@@ -27,7 +28,22 @@ const P = products as Record<string, Shot[]>;
 // The cart line's `art` is the DESIGN number (ownItemWord: "Scarf"), never
 // one of the 57 illustrations; the Style choice (silk square / bandana)
 // rides along as the variant, one choice for the page.
+//
+// EVERY PRINT ANSWERS THE CURSOR AS CLOTH (2026-12-02, Vardan: all three, and
+// «make movement with cursor not with scroll»; ScarfCloth.tsx): on the
+// desktop moved layer a cursor moving over a print lifts the cloth under it,
+// and it lies flat again once the cursor rests or leaves. The three.js for it
+// is its own chunk, asked for in idle time; everywhere else, and whenever the
+// 3D is not to be had, the print is the plain <img> it always was.
 // ============================================================================
+
+/** the cloth's chunk: three.js, so it never rides in this page's own scripts */
+const ScarfCloth = dynamic(() => import("./ScarfCloth"), { ssr: false });
+/** the site's gate for pointer-and-motion pieces (the keychains, the folders) */
+const CLOTH_GATE = "(min-width: 861px) and (hover: hover) and (prefers-reduced-motion: no-preference)";
+/** set when the browser refused the 3D or took it away for good: a visit back
+ *  to this page must not try again (the same rule as FloatShop's `roomGone`) */
+let clothGone = false;
 
 export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; heading?: "h1" | "h2" }) {
   const roll = P[cat.media] ?? [];
@@ -40,6 +56,105 @@ export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; h
   const opener = useRef<HTMLElement | null>(null);
   const H = heading;
   const D = heading === "h1" ? "h2" : "h3";
+
+  /** Every design's frame, and the cloth scene of each print that is near the
+   *  screen (ScarfCloth.tsx). A scene is made when its print comes within
+   *  reach of the window and dropped when it is well past, so a print far off
+   *  screen holds no 3D context; a scene that is there but not moving draws
+   *  nothing at all. */
+  const arts = useRef<(HTMLElement | null)[]>([]);
+  const [cloths, setCloths] = useState<Record<number, { fig: HTMLElement; img: HTMLImageElement }>>({});
+  useEffect(() => {
+    const mq = window.matchMedia(CLOTH_GATE);
+    const idle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
+    let alive = true;
+    /** which prints are near the window, the idle wait of each, and the file each cloth was made from */
+    const near = new Set<number>();
+    const waits = new Map<number, number>();
+    const shown = new Map<number, string>();
+    const cancel = (i: number) => {
+      const w = waits.get(i);
+      if (w !== undefined) (idle ? window.cancelIdleCallback : window.clearTimeout)(w);
+      waits.delete(i);
+    };
+    const drop = (i: number) =>
+      setCloths((c) => {
+        if (!(i in c)) return c;
+        const n = { ...c };
+        delete n[i];
+        return n;
+      });
+    const arm = (i: number) => {
+      cancel(i);
+      const fig = arts.current[i];
+      const img = fig?.querySelector("img");
+      if (!fig || !img || !near.has(i) || !mq.matches || clothGone || !window.matchMedia("(scripting: enabled)").matches) {
+        drop(i);
+        return;
+      }
+      // In idle time, and only once the print itself is decoded: the first is
+      // this page's largest paint. The cloth takes the SAME file the page
+      // chose from the srcSet (so nothing new is downloaded), but as its own
+      // Image: a picture laid out in the page reports its on-screen size as
+      // `width`, three sizes the texture from that and then uploads the
+      // file's real pixels, and the upload is refused (GL_INVALID_VALUE, a
+      // black cloth).
+      const go = () =>
+        img
+          .decode()
+          .catch(() => {})
+          .then(() => {
+            const copy = new Image();
+            shown.set(i, img.currentSrc);
+            copy.src = img.currentSrc || img.src;
+            return copy.decode().then(() => copy);
+          })
+          .then((copy) => {
+            if (alive && near.has(i) && mq.matches && !clothGone && copy.naturalWidth) setCloths((c) => ({ ...c, [i]: { fig, img: copy } }));
+          })
+          .catch(() => {});
+      waits.set(i, idle ? idle(go, { timeout: 3000 }) : window.setTimeout(go, 1200));
+    };
+    const armAll = () => arts.current.forEach((_, i) => arm(i));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const i = arts.current.indexOf(e.target as HTMLElement);
+          if (i < 0) continue;
+          if (e.isIntersecting) {
+            if (!near.has(i)) {
+              near.add(i);
+              arm(i);
+            }
+          } else if (near.delete(i)) {
+            cancel(i);
+            drop(i);
+          }
+        }
+      },
+      { rootMargin: "60% 0px" },
+    );
+    const figs = arts.current.filter((f): f is HTMLElement => !!f);
+    figs.forEach((f) => io.observe(f));
+    mq.addEventListener("change", armAll);
+    // a wider window or a zoom makes the page take a bigger file from the
+    // srcSet; that print's cloth then takes it too, or it would hang in folds
+    // softer than the picture it hands over to
+    const swapped = (e: Event) => {
+      const img = e.currentTarget as HTMLImageElement;
+      const i = arts.current.findIndex((f) => !!f && f.contains(img));
+      if (i >= 0 && shown.has(i) && img.currentSrc !== shown.get(i)) arm(i);
+    };
+    const imgs = figs.map((f) => f.querySelector("img")).filter((x): x is HTMLImageElement => !!x);
+    imgs.forEach((x) => x.addEventListener("load", swapped));
+    return () => {
+      alive = false;
+      io.disconnect();
+      [...waits.keys()].forEach(cancel);
+      mq.removeEventListener("change", armAll);
+      imgs.forEach((x) => x.removeEventListener("load", swapped));
+    };
+  }, []);
 
   const buy = (id: string, from: HTMLElement) => {
     // add() refuses a sold-out scarf (lib/cart.ts) — no flight, no "Added"
@@ -129,7 +244,13 @@ export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; h
             <li className="ap-sd__item" key={d.id}>
               {/* THE PRINT IS THE HERO — the square as she drew it, edge to
                   edge, with the photographs as its witnesses beside it */}
-              <figure className="ap-sd__art" style={{ background: print.avg }}>
+              <figure
+                className="ap-sd__art"
+                style={{ background: print.avg }}
+                ref={(el) => {
+                  arts.current[di] = el;
+                }}
+              >
                 <img
                   src={print.src}
                   // THE MIDDLE RUNG (2026-10-05): from 700w the ladder went
@@ -149,6 +270,17 @@ export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; h
                   loading={di === 0 ? undefined : "lazy"}
                   decoding="async"
                 />
+                {cloths[di] && (
+                  <ScarfCloth
+                    fig={cloths[di].fig}
+                    img={cloths[di].img}
+                    onGone={() => {
+                      // one refused or lost context is the browser's answer for all three
+                      clothGone = true;
+                      setCloths({});
+                    }}
+                  />
+                )}
               </figure>
 
               <div className="ap-sd__say">
