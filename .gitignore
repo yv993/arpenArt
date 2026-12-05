@@ -41,3 +41,11 @@ scratchpad/*-match.json
 .wrangler/
 cloudflare/worker-configuration.d.ts
 .dev.vars*
+
+# AI and editor helpers installed on one computer (`npx skills add` writes
+# the skills folders and skills-lock.json): not part of the site
+.agents/
+.claude/skills/
+.windsurf/
+.vscode/
+skills-lock.json
