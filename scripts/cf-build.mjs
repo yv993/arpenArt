@@ -4,7 +4,8 @@
 //  1. The non-secret settings in wrangler.jsonc `vars` (SITE_ORIGIN) are
 //     handed to the build too: pages made in advance read them while they are
 //     made, and a Worker's vars only exist once it runs.
-//  2. OpenNext builds the site into .open-next/.
+//  2. OpenNext builds the site into .open-next/, and the pages it made in
+//     advance are put among the deployed files, for every way of deploying.
 //  3. NO VALUE FROM A LOCAL .env FILE MAY LEAVE THIS MACHINE. OpenNext copies
 //     every .env* file it finds into the build: compiled into the Worker
 //     (.open-next/cloudflare/next-env.mjs) and as plain files beside the
@@ -18,7 +19,7 @@
 //     (.open-next/assets/_headers). Both come from next.config.mjs
 //     `headers()`, so Cloudflare sends exactly the headers Next.js would.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, currentKeys, filesIn, isFile, mediaFolders, readLedger, readWrangler, typeOf } from "./cf-lib.mjs";
@@ -37,6 +38,13 @@ for (const [name, value] of Object.entries(wrangler.vars ?? {})) {
 const cli = join(ROOT, "node_modules", "@opennextjs", "cloudflare", "dist", "cli", "index.js");
 const built = spawnSync(process.execPath, [cli, "build"], { cwd: ROOT, stdio: "inherit", env: process.env });
 if (built.status !== 0) process.exit(built.status ?? 1);
+
+// 2b ─ the pages made at build time, into the deployed files, where
+// open-next.config.ts reads them (cdn-cgi/_next_cache). OpenNext copies them
+// only inside its own `deploy`/`upload`/`preview` commands; a pull request's
+// preview is deployed by `wrangler preview`, which skips that, and every page
+// with `dynamicParams = false` (the /shop pages) was a 404 there.
+cpSync(join(OUT, "cache"), join(OUT, "assets", "cdn-cgi", "_next_cache"), { recursive: true });
 
 // 3 ─ no local .env value in the build. OpenNext puts them in two places: the
 // values compiled into the Worker, and plain copies of the files beside the
