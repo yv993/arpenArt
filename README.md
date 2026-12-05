@@ -20,6 +20,10 @@ dependency budget. The complete runtime dependency list:
 That is the whole list — no UI kit, no CSS framework, no form library, no analytics. Keeping it
 this small is a design constraint, not an accident: every feature below is hand-built against it.
 
+The database tools (`prisma`, `@prisma/client`, `@prisma/adapter-pg` and `tsx`) are development
+dependencies: the site does not use the database yet, so nothing of them ships. See
+[`prisma/README.md`](prisma/README.md).
+
 ## Getting started
 
 ```bash
@@ -105,6 +109,7 @@ buyer removes it; `docs/OWNER-HANDBOOK.md` §5 says how to mark and unmark one.
 - `docs/OWNER-HANDBOOK.md` — where each kind of content lives, what to send the developer to
   change it, how a change goes live, how orders arrive.
 - `docs/QUESTIONS-FOR-ARPINE.md` — the decisions and facts only Arpine can give.
+- `prisma/README.md` — the database: its tables, its commands, and how to change it safely.
 
 ## Notable engineering
 
