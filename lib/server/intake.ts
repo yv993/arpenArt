@@ -43,8 +43,18 @@ export const clean = (v: unknown, max = 400) =>
 export const reply = (data: unknown, status = 200, headers?: HeadersInit) =>
   Response.json(data, { status, headers });
 
+// THE VISITOR'S ADDRESS, from the header the host itself writes. On
+// Cloudflare Workers that is cf-connecting-ip: Cloudflare's edge sets it on
+// every request and replaces any a visitor sends. Off Cloudflare (Vercel) the
+// same header would be whatever the visitor typed, so it is read only when
+// this code runs on Workers, whose runtime names itself in navigator.userAgent.
+const onWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+
 export const clientIp = (req: Request) =>
-  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "local";
+  (onWorkers ? req.headers.get("cf-connecting-ip")?.trim() : undefined) ||
+  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+  req.headers.get("x-real-ip")?.trim() ||
+  "local";
 
 const buckets = new Map<string, Map<string, { n: number; until: number }>>();
 /** when each bucket was last swept of expired addresses */

@@ -39,6 +39,10 @@
     "node_modules",
     "imgss",
     "prisma",
-    "prisma.config.ts"
+    "prisma.config.ts",
+    "cloudflare",
+    "open-next.config.ts",
+    ".open-next",
+    ".wrangler"
   ]
 }

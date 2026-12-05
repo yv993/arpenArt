@@ -1,0 +1,16 @@
+{
+  // The Worker's own type check (npm run cf:typecheck), kept apart from the
+  // site's: the Workers runtime has its own globals, and the Vercel build must
+  // not need them. worker-configuration.d.ts is written by `wrangler types`.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["worker.ts", "worker-configuration.d.ts", "../open-next.config.ts"]
+}

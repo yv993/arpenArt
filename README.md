@@ -36,6 +36,11 @@ npm run start        # serve the production build on port 4000
 npm run smoke        # status/header/shape checks against a running local server (SMOKE_BASE to change it)
 ```
 
+The Cloudflare build, its local run and the pictures in R2 have their own commands
+(`npm run cf:build`, `cf:preview`, `cf:deploy`, `cf:typecheck`, `media:upload`, `media:check`);
+[`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) explains them. `@opennextjs/cloudflare` and `wrangler` are
+development dependencies: they build and upload the Worker, and nothing of them reaches a visitor.
+
 CI (`.github/workflows/ci.yml`) runs typecheck, build, `next start` and the smoke on every push
 and pull request to `main`. It reports; it does not hold anything back: Vercel deploys the same
 push without waiting for it, so a commit that builds but fails the smoke is already live when CI
@@ -73,6 +78,7 @@ values are read at build (pages, `NEXT_PUBLIC_*`) as well as at run time (API ro
 | `TURNSTILE_SECRET_KEY` | **yes** | The server enforces the Turnstile check only when this **and** the site key are set (with the secret alone no widget renders, so nothing is enforced). Set both keys or neither. Both are also needed for the buyer's copy of an order (see *Delivery semantics*). |
 | `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION`, `BING_SITE_VERIFICATION` | no | The verification codes for Search Console, Yandex Webmaster and Bing Webmaster Tools; each emits its meta tag when set. |
 | `RESEND_API_BASE` | — | **Test only.** Overrides `https://api.resend.com` so a local mock can stand in. Never set it on Vercel. |
+| `SITE_ORIGIN` | no | **Cloudflare only**, set in `wrangler.jsonc` `vars`, not in `.env.local`: the `workers.dev` address the site answers on before it has its own domain. Social cards, JSON-LD and sign-in links point there; it never opens the site to search engines (only `NEXT_PUBLIC_SITE_URL` does). |
 
 **Delivery semantics.** An order (or message) goes to the webhook **and** to Arpine by Resend
 when both are configured — not either/or. `delivered` is true when at least one channel
@@ -109,6 +115,8 @@ buyer removes it; `docs/OWNER-HANDBOOK.md` §5 says how to mark and unmark one.
 - `docs/OWNER-HANDBOOK.md` — where each kind of content lives, what to send the developer to
   change it, how a change goes live, how orders arrive.
 - `docs/QUESTIONS-FOR-ARPINE.md` — the decisions and facts only Arpine can give.
+- `docs/CLOUDFLARE.md` — the move to Cloudflare: where the files are (R2), how to deploy, how a
+  change is merged, and where each setting and secret goes.
 - `prisma/README.md` — the database: its tables, its commands, and how to change it safely.
 
 ## Notable engineering

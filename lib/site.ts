@@ -10,15 +10,23 @@
 // no picture, and the site-wide JSON-LD named a localhost organisation.
 //
 // The two jobs are split now:
-//   `origin`    — the best-known public address: the configured one, else the
-//                 production URL Vercel sets on every build, else dev. Social
-//                 cards, JSON-LD and sign-in links resolve against it.
+//   `origin`    — the best-known public address: the configured one, else
+//                 SITE_ORIGIN (Cloudflare, which sets no such variable itself:
+//                 wrangler.jsonc `vars` gives the workers.dev address, to the
+//                 build and to the running Worker alike), else the production
+//                 URL Vercel sets on every build, else dev. Social cards,
+//                 JSON-LD and sign-in links resolve against it.
 //   `indexable` — the owner's explicit switch, still NEXT_PUBLIC_SITE_URL as
 //                 an https address: only then do robots.txt and the sitemap
 //                 open, so nothing changes about search until Arpine's own
-//                 domain is configured.
-const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+//                 domain is configured. SITE_ORIGIN never opens them.
+const https = (v: string | undefined) => {
+  const trimmed = v?.replace(/\/$/, "");
+  return trimmed?.startsWith("https://") ? trimmed : undefined;
+};
+const configured = https(process.env.NEXT_PUBLIC_SITE_URL);
+const hosted = https(process.env.SITE_ORIGIN);
 const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
-export const indexable = !!configured && configured.startsWith("https://");
-export const origin = indexable ? (configured as string) : vercel ? `https://${vercel}` : "http://localhost:4000";
+export const indexable = !!configured;
+export const origin = configured ?? hosted ?? (vercel ? `https://${vercel}` : "http://localhost:4000");
