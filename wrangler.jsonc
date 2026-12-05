@@ -60,7 +60,7 @@
     // opens the site to search engines: only NEXT_PUBLIC_SITE_URL does that.
     // scripts/cf-build.mjs also hands it to the build, for the pages that are
     // made in advance.
-    "SITE_ORIGIN": ""
+    "SITE_ORIGIN": "https://arpenart.sahakyan369.workers.dev"
   },
   // Workers Logs: an order that no email or webhook took is written to the
   // log (app/api/order/route.ts), and this is where it can be read.
