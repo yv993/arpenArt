@@ -21,6 +21,7 @@ import StickerFolders from "@/components/StickerFolders";
 import StickerSurfer from "@/components/StickerSurfer";
 import ToteGallery, { type ToteShot } from "@/components/ToteGallery";
 import ScarfDesigns from "@/components/ScarfDesigns";
+import PaperTheatre from "@/components/PaperTheatre";
 import KeychainSection from "@/components/keychains/KeychainSection";
 import MagnetFridge from "@/components/MagnetFridge";
 import BookmarkShelf, { type BookmarkShot } from "@/components/BookmarkShelf";
@@ -35,6 +36,7 @@ import {
   lookbooks,
   morphs,
   overtures,
+  paperTheatre,
   soon,
   withheldArt,
 } from "@/lib/content";
@@ -145,6 +147,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const ovt = overtures[cat.slug];
   const ovtShots = P[cat.media] ?? [];
   const opens = !!ovt && ovtShots.length >= 6;
+
+  // the one illustration the paper theatre at the page's foot opens, with her
+  // own words about it; left out if the line stops selling that picture
+  const theatreSrc = (artworks as (Art & { text?: string })[]).find((a) => a.id === paperTheatre.art);
+  const theatreArt =
+    theatreSrc?.text && !withheldArt[cat.slug]?.includes(theatreSrc.id)
+      ? { id: theatreSrc.id, src: theatreSrc.src, w: theatreSrc.w, h: theatreSrc.h, text: theatreSrc.text }
+      : undefined;
 
   // The morph hero draws on the ARTWORK, not product photography — 20 cards
   // sampled evenly across the whole series, not the first twenty. (A stride of
@@ -452,6 +462,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       ) : (
         <CategoryView cat={cat} demoted={opens || !!morph} />
       )}
+      {/* ONE POSTCARD, IN LAYERS (2026-12-01): after the buy panel and the
+          ordering steps, never between a buyer and the offer. Only where the
+          picture is one this line sells, and only with her words about it. */}
+      {cat.slug === "postcards" && theatreArt && <PaperTheatre art={theatreArt} pick />}
       {book && shots.length >= 7 && (
         <Lookbook
           shots={shots}

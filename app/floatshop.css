@@ -345,8 +345,11 @@
 /* the home reveal tween parks every card at visibility:hidden until its
    ScrollTrigger plays — which never plays inside a 1px clipped box, and a
    hidden link cannot take keyboard focus. The cards are sr-only here; they
-   must stay focusable, and visible the moment the sheet opens. */
-#shop[data-float] .ap-cat {
+   must stay focusable, and visible the moment the sheet opens.
+   [data-float-off] is the room gone for good (FloatShop's dropRoom): the
+   grid is all there is then, so it must not wait for that tween. */
+#shop[data-float] .ap-cat,
+#shop[data-float-off] .ap-cat {
   visibility: visible !important;
   opacity: 1 !important;
   transform: none !important;

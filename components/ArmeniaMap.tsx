@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { ContextGuard, rendererOr, useCursorReset } from "./canvasGuards";
 import geo from "@/lib/armenia.json";
 import terrain from "@/lib/terrain-meta.json";
 import type { Town } from "@/lib/content";
@@ -326,6 +327,9 @@ function Pin({
   const confirmed = s.shops.length > 0;
   const phase = useMemo(() => (s.lat * 7 + s.lng * 3) % (Math.PI * 2), [s.lat, s.lng]);
 
+  const over = useRef(false);
+  useCursorReset(over);
+
   useFrame((state) => {
     const g = head.current;
     if (!g) return;
@@ -351,9 +355,11 @@ function Pin({
         }}
         onPointerOver={(e) => {
           e.stopPropagation();
+          over.current = true;
           document.body.style.cursor = "pointer";
         }}
         onPointerOut={() => {
+          over.current = false;
           document.body.style.cursor = "";
         }}
       >
@@ -464,6 +470,7 @@ export default function ArmeniaMap({
   sel,
   cue,
   onPick,
+  onGone,
 }: {
   towns: Town[];
   sel: string | null;
@@ -471,6 +478,8 @@ export default function ArmeniaMap({
    *  own bottom edge */
   cue?: string;
   onPick: (id: string) => void;
+  /** the browser could not start the map, or took it away for good */
+  onGone: () => void;
 }) {
   const spin = useRef<Spin>({ yaw: 0, v: 0, dragging: false });
   const last = useRef<{
@@ -541,7 +550,8 @@ export default function ArmeniaMap({
       {/* higher and less oblique than a first pass at [0,10.6,9.4]: the more
           top-down the camera, the less the near end is magnified, and the
           whole country fits without shrinking it further */}
-      <Canvas camera={{ position: [0, 13, 7.6], fov: 40 }} dpr={[1, 1.6]} gl={{ antialias: true, alpha: true }}>
+      <Canvas camera={{ position: [0, 13, 7.6], fov: 40 }} dpr={[1, 1.6]} gl={rendererOr(onGone)}>
+        <ContextGuard onGone={onGone} />
         {/* lit like a relief model on a table: one warm key from the
             north-west so the ranges cast their shading south-east (the
             direction the satellite photo's own faint shading already leans),

@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
+import { useContextLife, useCursorReset } from "./canvasGuards";
 import * as THREE from "three";
 import { CAMERA_Z, type Spin } from "./sphereSpin";
 import { GlobeWords } from "./GlobeWords";
@@ -212,6 +213,9 @@ function ArtCard({
     return ar >= 1 ? [size, size / ar] : [size * ar, size];
   }, [texture, size]);
 
+  const over = useRef(false);
+  useCursorReset(over);
+
   useFrame((state) => {
     const g = group.current;
     if (!g || !g.parent) return;
@@ -265,9 +269,11 @@ function ArtCard({
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
+        over.current = true;
         document.body.style.cursor = "pointer";
       }}
       onPointerOut={() => {
+        over.current = false;
         document.body.style.cursor = "";
       }}
     >
@@ -360,6 +366,7 @@ export function ParticleSphere({
    *  takes hold, and eased back once they have let go and it has settled, so
    *  the sphere never wobbles under a hand that is steering it */
   const breath = useRef(1);
+  const life = useContextLife();
 
   useFrame((state, delta) => {
     const g = group.current;
@@ -393,7 +400,7 @@ export function ParticleSphere({
   return (
     <>
       <group ref={group}>
-        <Particles />
+        <Particles key={life} />
         <Artworks images={images} chosenRef={chosenRef} onPick={onPick} />
       </group>
       {/* HER SEVEN WORDS (change 5.pdf p2) on an inner shell that turns at a
@@ -411,7 +418,7 @@ export function ParticleSphere({
       {!wordsDead && (
         <MapBoundary onError={wordsFailed}>
           <Suspense fallback={null}>
-            <GlobeWords globe={group} chosenRef={chosenRef} />
+            <GlobeWords key={life} globe={group} chosenRef={chosenRef} />
           </Suspense>
         </MapBoundary>
       )}

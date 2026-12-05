@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { ContextGuard, RunWhileVisible, rendererOr, useContextLife, useCursorReset } from "./canvasGuards";
 import type { FloatCat } from "./FloatShop";
 
 // ============================================================================
@@ -146,6 +147,10 @@ function Card({
   const texture = useLoader(THREE.TextureLoader, cat.tex);
   const hover = useRef(0);
   const hovered = useRef(false);
+  useCursorReset(hovered);
+  /** the float's own time: it stops with the drawing, so a room that comes
+   *  back into view carries on from where it stood (see RunWhileVisible) */
+  const t = useRef(0);
 
   useMemo(() => {
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -172,13 +177,14 @@ function Card({
     return [CARD_W, CARD_W * Math.min(1.42, Math.max(0.68, ratio))] as const;
   }, [cat.w, cat.h]);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const g = group.current;
     if (!g) return;
+    t.current += Math.min(delta, 0.1);
     const v = view.current ?? 0;
     g.position.lerpVectors(home.ringPos, home.helixPos, v);
     // the float the reference never switches off
-    g.position.y += Math.sin(state.clock.elapsedTime * 0.7 + home.phase) * 0.07;
+    g.position.y += Math.sin(t.current * 0.7 + home.phase) * 0.07;
     g.quaternion.slerpQuaternions(home.ringQ, home.helixQ, v);
     hover.current += ((hovered.current ? 1 : 0) - hover.current) * 0.12;
     const s = 1 + hover.current * 0.14;
@@ -294,6 +300,7 @@ function Scene({
    *  walking on in her order (02, 03…) — not wherever a clock that started at
    *  mount had carried it while they were still reading the hero. */
   const seen = useRef(false);
+  const life = useContextLife();
   const gl = useThree((s) => s.gl);
   useEffect(() => {
     const el = gl.domElement;
@@ -322,6 +329,8 @@ function Scene({
     // machine that manages ten a second, so a slow one is not slowed further)
     const dt = Math.min(delta, 0.1);
     const sp = spin.current;
+    // a throw does not outlive a pause: the room stays where it was left
+    if (delta > 1 && !sp.held) sp.v = 0;
     if (!sp.held) {
       // nobody is holding it: the gentle idle turn, plus whatever a release
       // threw into it, bleeding off (friction, never a hard stop)
@@ -380,7 +389,7 @@ function Scene({
       {/* tilted like an orbit seen from above: the near card passes low, the
           far cards ride high, and the centre band stays clear for the name */}
       <group rotation={[0.3, 0, 0]}>
-        <Haze />
+        <Haze key={life} />
         {cats.map((c, i) => (
           <Card key={c.slug} cat={c} index={i} total={cats.length} view={view} spots={spots} onPick={onPick} onPress={onPress} onHover={onHover} />
         ))}
@@ -399,6 +408,7 @@ export default function FloatShopCanvas({
   onPress,
   onHover,
   onFocus,
+  onGone,
 }: {
   cats: FloatCat[];
   view: React.RefObject<number>;
@@ -410,9 +420,13 @@ export default function FloatShopCanvas({
   onPress: (i: number, pointerId: number, timeStamp: number) => void;
   onHover: (c: FloatCat | null) => void;
   onFocus: (i: number) => void;
+  /** the browser could not start the room, or took it away for good */
+  onGone: () => void;
 }) {
   return (
-    <Canvas camera={{ position: [0, 0, 13.4], fov: 50 }} dpr={[1, 1.6]} gl={{ antialias: true, alpha: true }}>
+    <Canvas frameloop="demand" resize={{ scroll: false }} camera={{ position: [0, 0, 13.4], fov: 50 }} dpr={[1, 1.6]} gl={rendererOr(onGone)}>
+      <ContextGuard onGone={onGone} />
+      <RunWhileVisible />
       <Suspense fallback={null}>
         <Scene cats={cats} view={view} scrollP={scrollP} spin={spin} spots={spots} onPick={onPick} onPress={onPress} onHover={onHover} onFocus={onFocus} />
       </Suspense>

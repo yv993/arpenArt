@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Chrome from "@/components/Chrome";
 import AboutView, { type AboutShot } from "@/components/AboutView";
-import { about, brand } from "@/lib/content";
+import PictureWithin, { type WithinPic } from "@/components/PictureWithin";
+import { about, brand, pictureWithin } from "@/lib/content";
 import products from "@/lib/products.json";
+import artworks from "@/lib/artworks.json";
 import TextFX from "@/components/TextFX";
 import { pageMeta, personLd } from "@/lib/seo";
 
@@ -20,11 +22,24 @@ const shot: AboutShot | undefined = portrait && {
   ...(portrait.thumbW ? { thumbW: portrait.thumbW } : {}),
 };
 
+// the two illustrations of «A picture inside a picture», read here on the
+// server with only the fields the piece draws: the whole series (57 pictures
+// and her words about each) stays out of /about's scripts, as products.json
+// does for her portrait above
+const withinPic = (id: string): WithinPic | undefined => {
+  const a = (artworks as { id: string; src: string; w: number; h: number; text?: string }[]).find((x) => x.id === id);
+  return a && a.text ? { id: a.id, src: a.src, w: a.w, h: a.h, text: a.text } : undefined;
+};
+const outer = withinPic(pictureWithin.outer);
+const inner = withinPic(pictureWithin.inner);
+
 export default function Page() {
   return (
     <>
       <Chrome />
       <AboutView shot={shot} />
+      {/* her café picture holds her train picture: see PictureWithin.tsx */}
+      {outer && inner && <PictureWithin outer={outer} inner={inner} />}
       {/* The artist, stated once more for machines — nothing invented: the
           locality is the footer's own line («Yerevan, Armenia») and the
           photograph's alt; `sameAs` is her akneye.com artist page, which

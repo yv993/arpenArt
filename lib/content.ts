@@ -63,6 +63,34 @@ export const about = {
 };
 
 // ---------------------------------------------------------------------------
+// PICTURES IN DEPTH (2026-12-01) — the interface's words for the scroll pieces
+// on /about (PictureWithin) and /shop/postcards (PaperTheatre). NOT her words:
+// plain labels written for the site, so they are for Arpine to read before
+// the pieces go live. Her own sentences about each picture come from
+// lib/artworks.json and are printed verbatim beside them.
+// ---------------------------------------------------------------------------
+export const pictureWithin = {
+  kicker: "(Look closer)",
+  title: "A picture inside a picture",
+  /** what the two files themselves show: no. 08 hangs on the wall in no. 06 */
+  lead: "On the café wall in illustration no. 06 hangs another of her pictures: no. 08.",
+  cta: "See the postcards",
+  /** ids in lib/artworks.json: the picture that holds the other, and the one held */
+  outer: "06",
+  inner: "08",
+};
+export const paperTheatre = {
+  // The heading says only what is true on BOTH layers: a phone shows her flat
+  // picture, and the product is a flat card. («One postcard, in layers» read
+  // as a layered card to a reviewer.) The kicker is «(Illustration no. 05)»,
+  // built from `art` below.
+  title: "A closer look",
+  cta: "Choose this postcard",
+  /** id in lib/artworks.json — its seven cut sheets are public/art/depth/05-*.webp */
+  art: "05",
+};
+
+// ---------------------------------------------------------------------------
 // SHOP — categories map onto the mockup folders processed into /public/products
 // ---------------------------------------------------------------------------
 export type Category = {

@@ -50,7 +50,10 @@ export default function SectionRail() {
     ];
 
     let marks: Mark[] = [];
+    /** the page height those places were measured at */
+    let measuredAt = -1;
     const measure = () => {
+      measuredAt = document.documentElement.scrollHeight;
       marks = named
         .map(([sel, lab]) => {
           const el = document.querySelector<HTMLElement>(sel);
@@ -79,6 +82,9 @@ export default function SectionRail() {
     let lastLabel = "";
     const read = () => {
       raf = 0;
+      // a section can change height with no resize: a 3D scene giving way to
+      // its plain layer is one, and every section after it moves
+      if (document.documentElement.scrollHeight !== measuredAt) measure();
       if (rail && main) {
         // never through the KNOB (review fix, 2026-11-21): at the page's end
         // it sits right on main's edge, and a cut there took away the handle

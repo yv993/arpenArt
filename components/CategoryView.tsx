@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { add } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
+import { PICK_ART } from "@/lib/pickArt";
 import { isSoldOut, ordering, withheldArt, type Category } from "@/lib/content";
 import artworks from "@/lib/artworks.json";
 import products from "@/lib/products.json";
@@ -406,6 +407,82 @@ export default function CategoryView({
     setFace("front");
     setMoreOpen(false);
   };
+  // A PICTURE CHOSEN FROM ELSEWHERE ON THE PAGE (2026-12-01). PaperTheatre, at
+  // the foot of /shop/postcards, sends PICK_ART with its illustration's id.
+  // It becomes the buyer's choice exactly as a press in the picker would, and
+  // the picker comes back onto the screen with the focus on that picture's
+  // button. A picture this line does not sell (`pool`) is ignored.
+  // THE SCROLL WAITS FOR THE PANEL (`summoned`, below). Choosing a picture
+  // changes this panel's height (27px at 1440, her words arriving). On the
+  // moved layer FootReveal answers any change over 24px with
+  // ScrollTrigger.refresh(), GSAP's scroll-to-top-and-restore, and that
+  // restore swallows a scroll already under way. Measured: asked for in the
+  // handler, the page moved 27px and stopped 1,660px short. So the scroll is
+  // asked for two frames after the panel has been laid out, and checked once
+  // more when a smooth scroll would be over.
+  const [summoned, setSummoned] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!picks) return;
+    const on = (e: Event) => {
+      const a = pool.find((x) => x.id === (e as CustomEvent<string>).detail);
+      if (!a) return;
+      setArt(a.id);
+      setFace("front");
+      setMoreOpen(false);
+      setNeed(false);
+      setSummoned((s) => ({ id: a.id, n: (s?.n ?? 0) + 1 }));
+    };
+    window.addEventListener(PICK_ART, on);
+    return () => window.removeEventListener(PICK_ART, on);
+  }, [picks, pool]);
+  useEffect(() => {
+    if (!summoned) return;
+    const box = pickBox.current;
+    if (!box) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const seen = () => {
+      const r = box.getBoundingClientRect();
+      return r.top >= 0 && r.top < window.innerHeight * 0.7;
+    };
+    let late = 0;
+    let f2 = 0;
+    const f1 = requestAnimationFrame(() => {
+      f2 = requestAnimationFrame(() => {
+        // A picker taller than most of the window (a phone's) is shown from
+        // its label down. Otherwise the whole panel is, from its breadcrumb:
+        // the chosen card, the picker and Add are then on one screen, with
+        // nothing of the page above showing under the nav. (depth.css gives
+        // both the margin that clears the nav.)
+        const tall = box.offsetHeight > window.innerHeight * 0.7;
+        const to = (!tall && box.closest<HTMLElement>(".ap-cv")) || box;
+        to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+        const tile = box.querySelector<HTMLButtonElement>(`button[aria-label="Illustration number ${summoned.id}"]`);
+        tile?.focus({ preventScroll: true });
+        // on a desktop the grid is its own scroll box: bring the tile into it
+        // (by the grid's own offset, which does not interrupt the page's scroll)
+        const grid = tile?.closest<HTMLElement>(".ap-pick__grid");
+        if (tile && grid) grid.scrollTop += tile.getBoundingClientRect().top - grid.getBoundingClientRect().top - 8;
+        // a late re-measure (a picture arriving) can still stop it short…
+        late = window.setTimeout(() => {
+          release();
+          if (!seen()) to.scrollIntoView({ behavior: "auto", block: "start" });
+        }, 1600);
+        HANDS.forEach((n) => window.addEventListener(n, release, { passive: true }));
+      });
+    });
+    // …but never against the visitor: the moment they scroll, tap or press a
+    // key themselves, the page is theirs and the late check is dropped
+    const HANDS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    const release = () => {
+      window.clearTimeout(late);
+      HANDS.forEach((n) => window.removeEventListener(n, release));
+    };
+    return () => {
+      cancelAnimationFrame(f1);
+      cancelAnimationFrame(f2);
+      release();
+    };
+  }, [summoned]);
 
   /** The chosen card's faces, in the order a buyer wants them: the picture
    *  first, then what is on the back, then the thing itself printed. Built
