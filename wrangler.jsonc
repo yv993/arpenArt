@@ -64,5 +64,20 @@
   },
   // Workers Logs: an order that no email or webhook took is written to the
   // log (app/api/order/route.ts), and this is where it can be read.
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // PREVIEWS: what a pull request's branch runs with. Workers Builds deploys a
+  // branch that is not `main` as a Worker Preview (`wrangler preview`), which
+  // takes nothing from the settings above and fails without this block.
+  "previews": {
+    // The site's own address, as above: share pictures and sign-in links of a
+    // preview point at the real test site, never at a preview's address.
+    "vars": { "SITE_ORIGIN": "https://arpenart.sahakyan369.workers.dev" },
+    // The same bucket is safe to share: the Worker only reads it, and every
+    // file in it is named by its content, so a preview can neither change nor
+    // replace what the site sends. Previews have their own secrets (the
+    // dashboard's "Previews" tab), not production's: with none set there, a
+    // preview sends no email.
+    "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "arpenart-media" }],
+    "observability": { "enabled": true }
+  }
 }

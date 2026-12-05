@@ -84,8 +84,7 @@ in a film. R2 can send parts, so `cloudflare/worker.ts` answers every request fo
    | Production branch | `main` |
    | Build command | `npm run cf:build` |
    | Deploy command | `npx opennextjs-cloudflare deploy` |
-   | Builds for non-production branches | **On** |
-   | Non-production branch deploy command | `npx opennextjs-cloudflare upload` |
+   | Builds for non-production branches | **On** (they become Worker Previews; their settings are the `previews` block in `wrangler.jsonc`) |
    | Root directory | `/` (empty) |
 
    Node comes from `.nvmrc` (22). The Worker's name in the dashboard must stay `arpenart`, the
@@ -102,8 +101,10 @@ open the preview link and check it → click Merge on GitHub
      (and to Vercel too, until Vercel is switched off)
 ```
 
-- A preview link runs with the **same secrets** as the site itself. Until the go-live, those
-  are test values (section 5), so that is safe.
+- A preview **does not** get the site's secrets. Its settings come from the `previews` block in
+  `wrangler.jsonc` (the address and the R2 bucket, which it only reads), and its secrets only from
+  the dashboard's **Previews** tab *(label may differ)*. With none set there, a preview shows the
+  pages and pictures, but sends no email and has sign-in off.
 - Merge the database pull request (`feature/database`) before the Cloudflare one
   (`feature/cloudflare`): the second is built on the first.
 
