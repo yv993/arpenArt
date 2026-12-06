@@ -301,7 +301,7 @@ for (const p of ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/openg
 get("/api/health", 200, (res, text) => {
   const body = json(text);
   if (!body || typeof body !== "object" || Array.isArray(body)) return "not a JSON object";
-  const want = ["ok", "orders", "buyerCopy", "contact", "signIn", "turnstile"];
+  const want = ["ok", "orders", "buyerCopy", "contact", "signIn", "turnstile", "database"];
   const missing = want.filter((k) => !(k in body));
   // booleans ONLY — this endpoint must never echo an address or a key
   const notBool = Object.keys(body).filter((k) => typeof body[k] !== "boolean");

@@ -1,4 +1,5 @@
 import { signInOn } from "@/lib/server/auth";
+import { dbConfigured } from "@/lib/server/db";
 import { mailStatus, turnstileOn } from "@/lib/server/mail";
 
 // WHAT IS SWITCHED ON, as booleans (readiness #1/#16, 2026-10-31). After
@@ -24,6 +25,9 @@ export async function GET() {
       // alone said "on" with AUTH_SECRET missing at run time
       signIn: signInOn(),
       turnstile: turnstileOn(),
+      // orders and messages are also saved (lib/server/db.ts): a database is
+      // configured. It says nothing about whether it answers right now.
+      database: await dbConfigured(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

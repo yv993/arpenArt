@@ -20,6 +20,7 @@ import { ART_MAX, CAT_MAX, MAX_QTY, orderLine, qtyOf, VARIANT_MAX } from "@/lib/
 import { lineWords, soldOutSay } from "@/lib/lineWords";
 import { origin as site } from "@/lib/site";
 import { botCheck, caught, clean, intake, reply } from "@/lib/server/intake";
+import { saveOrder } from "@/lib/server/db";
 import { deadlineOf, deliver } from "@/lib/server/mail";
 import { randomBytes, randomInt } from "node:crypto";
 
@@ -278,7 +279,48 @@ export async function POST(req: Request) {
   const post = ship!.price;
   const total = goods + post;
   // five characters a buyer can read back over the phone (no 0/O, 1/I)
-  const ref = "AR-" + Array.from({ length: 5 }, () => REF_CHARS[randomInt(REF_CHARS.length)]).join("");
+  const newRef = () => "AR-" + Array.from({ length: 5 }, () => REF_CHARS[randomInt(REF_CHARS.length)]).join("");
+  // one per press of Send: Resend's Idempotency-Key and the order's own
+  const key = `order-${randomBytes(8).toString("hex")}`;
+
+  // INTO THE DATABASE FIRST, when one is configured (lib/server/db.ts): the
+  // saved reference is the one every email then names. A failure here never
+  // stops the order: it is emailed as before, and the log says why.
+  const stored = await saveOrder(
+    {
+      ref: newRef(),
+      key,
+      name,
+      email,
+      phone,
+      note,
+      consent: body.consent === true,
+      delivery: { id: ship!.id, label: ship!.label, eta: ship!.eta, price: ship!.price, address: !!ship!.address },
+      address,
+      city,
+      postcode,
+      country,
+      goods,
+      total,
+      unpriced: unpriced.length,
+      lines: lines.map((l) => ({
+        slug: l.slug,
+        art: l.art,
+        variant: l.variant,
+        qty: l.qty,
+        unit: l.unit,
+        sum: l.sum,
+        name: l.name,
+        label: labelOf(l),
+        sourceFile: (l.art && herFile.get(`${l.slug}|${l.art}`)) || null,
+        picture: l.picture,
+        page: l.page,
+      })),
+    },
+    newRef,
+  );
+  const ref = stored.ref;
+  if (!stored.saved && stored.code !== "off") console.warn(`[arpenart order ${ref}] not saved to the database: ${stored.code}`);
 
   // one rendering of the lines for both the artist's and the buyer's copy
   // (labelOf); hers adds her own file number where it differs from ours. The
@@ -322,7 +364,7 @@ export async function POST(req: Request) {
 
   const to = process.env.ORDER_TO_EMAIL;
   const out = await deliver({
-    key: `order-${ref}-${randomBytes(4).toString("hex")}`,
+    key,
     deadline,
     webhook: {
       url: process.env.ORDER_WEBHOOK_URL,
@@ -376,10 +418,12 @@ export async function POST(req: Request) {
     },
   });
 
-  // Nothing got through: this log line is the only copy of the order, so it
-  // stays whole. One channel down while the other worked: say which, and no
-  // personal data, since the order itself did arrive.
-  if (!out.delivered) console.log("[arpenart order — NOT DELIVERED]\n" + summary);
+  // Nothing got through and nothing was saved: this log line is the only copy
+  // of the order, so it stays whole. Saved but not sent: the database has it,
+  // so the log names only the reference. One channel down while the other
+  // worked: say which, and no personal data, since the order itself did arrive.
+  if (!out.delivered && !stored.saved) console.log("[arpenart order — NOT DELIVERED]\n" + summary);
+  else if (!out.delivered) console.warn(`[arpenart order ${ref}] saved to the database, but not delivered`);
   else if (out.webhook === false || out.email === false) {
     console.warn(`[arpenart order ${ref}] delivered, but ${out.webhook === false ? "the webhook" : "the email"} failed`);
   }
