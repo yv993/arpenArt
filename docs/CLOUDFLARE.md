@@ -210,8 +210,13 @@ database binding, so a preview saves nothing.
 2. **Hyperdrive.** Cloudflare → **Storage & databases** → **Hyperdrive** → **Create configuration**
    *(label may differ)* → name `arpenart-db` → paste the production address (direct, no `-pooler`)
    → **Caching: off** → **Create**. Copy the configuration's **ID**: it is not a secret.
+   From the terminal instead, with the address never shown:
+   `wrangler hyperdrive create arpenart-db --connection-string="…" --caching-disabled`.
 3. Put the ID in `wrangler.jsonc` → `hyperdrive` → `id`, in a pull request. Once merged, the site
    saves orders, and the privacy page says so (the build sees the binding).
+
+All three are done: `arpenart-db` exists, and its ID is in `wrangler.jsonc`. After a new password
+in Neon, update the configuration (Hyperdrive → `arpenart-db` → **Settings**), never the code.
 
 **On a developer's computer:** `npm run dev` saves to the database in `.env.local`'s
 `DATABASE_URL` (use the Neon `dev` branch, never production). `npm run cf:preview` needs

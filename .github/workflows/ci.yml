@@ -94,6 +94,10 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
+      # the local stand-in for the HYPERDRIVE binding, which the Worker cannot
+      # start without. Nothing listens there: saving fails at once and the
+      # routes carry on without it, as they must when the database is down.
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: postgresql://ci:ci@127.0.0.1:9/none
     steps:
       - uses: actions/checkout@v5
 
