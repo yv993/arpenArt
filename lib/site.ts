@@ -12,7 +12,7 @@
 // The two jobs are split now:
 //   `origin`    — the best-known public address: the configured one, else
 //                 SITE_ORIGIN (Cloudflare, which sets no such variable itself:
-//                 wrangler.jsonc `vars` gives the workers.dev address, to the
+//                 wrangler.jsonc `vars` gives the site's address, to the
 //                 build and to the running Worker alike), else the production
 //                 URL Vercel sets on every build, else dev. Social cards,
 //                 JSON-LD and sign-in links resolve against it.
