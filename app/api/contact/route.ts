@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { origin as site } from "@/lib/site";
+import { saveMessage } from "@/lib/server/db";
 import { botCheck, caught, clean, intake, reply } from "@/lib/server/intake";
 import { deadlineOf, deliver } from "@/lib/server/mail";
 
@@ -49,6 +50,11 @@ export async function POST(req: Request) {
   const blocked = await botCheck(body, ip, deadline, "contact");
   if (blocked) return blocked;
 
+  // into the database first, when one is configured (lib/server/db.ts); a
+  // failure there never stops the message from being emailed
+  const stored = await saveMessage({ name, email, message });
+  if (!stored.saved && stored.code !== "off") console.warn(`[arpenart contact] not saved to the database: ${stored.code}`);
+
   const text = `ArpenArt enquiry\n\n${name} <${email}>\n\n${message}`;
   const to = process.env.ORDER_TO_EMAIL;
   // webhook AND email when both are set; no copy to the sender — a contact
@@ -60,7 +66,9 @@ export async function POST(req: Request) {
     owner: to ? { to, replyTo: email, subject: `Enquiry from ${name}`, text } : undefined,
   });
 
-  if (!out.delivered) console.log("[arpenart contact — NOT DELIVERED]\n" + text);
+  // the whole message goes to the log only when it is nowhere else
+  if (!out.delivered && !stored.saved) console.log("[arpenart contact — NOT DELIVERED]\n" + text);
+  else if (!out.delivered) console.warn("[arpenart contact] saved to the database, but not delivered");
   else if (out.webhook === false || out.email === false) {
     console.warn(`[arpenart contact] delivered, but ${out.webhook === false ? "the webhook" : "the email"} failed`);
   }

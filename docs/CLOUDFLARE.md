@@ -19,7 +19,7 @@ test site at `https://arpenart.<account>.workers.dev`.
 | The master copy of every picture and film | `public/` in Git, as before | — |
 | The list of what is in R2 | Git | `cloudflare/media.json` |
 | Secrets (Resend key, sign-in key…) | The Cloudflare dashboard (section 5) | — |
-| The database | Not used by the site yet | `prisma/README.md` |
+| The database | Neon (Postgres, Frankfurt). The site **saves** each order and contact message there, through **Hyperdrive** (section 9); products are still read from the code | `lib/server/db.ts`, `prisma/README.md` |
 
 ## 2. The files in R2
 
@@ -143,7 +143,7 @@ deploys never delete Secrets, but they do delete plain "Text" variables typed in
   domain moves (section 7).
 - `NEXT_PUBLIC_SIGNIN`: the build works it out.
 - `RESEND_API_BASE`: test only.
-- `DATABASE_URL`, `DB_ALLOW_HOST`: only in `.env.local` on a developer's computer.
+- `DATABASE_URL`, `DB_ALLOW_HOST`: only in `.env.local` on a developer's computer. The site reaches the database through Hyperdrive instead (section 9).
 - `SITE_ORIGIN`: already in `wrangler.jsonc`.
 
 **After adding or changing a value:** Deployments → **Retry build** *(label may differ)*, or push
@@ -184,3 +184,36 @@ file and stops if it finds one (it prints key names only). Workers Builds has no
 | `npm run media:upload` | Uploads new or changed pictures and films to R2, and updates `cloudflare/media.json` |
 | `npm run media:check` | Fails if a picture or film is not in R2 under its current content (CI runs it) |
 | `npm run media:seed-local -- hero brand` | Puts those folders into the local test R2 that `cf:preview` reads |
+
+## 9. The database (Hyperdrive)
+
+**What is saved:** each order (with its lines and a first history entry), each contact message, and
+the buyer's email as a customer. Saving happens before the emails. If the database is down or slow
+(over 8 seconds), the order is still emailed, and the log says `not saved to the database: <code>`
+with no personal data. `/api/health` shows `database: true` when the site has a database.
+
+**How the site reaches it:** a Cloudflare **Hyperdrive** connection named `arpenart-db`, bound as
+`HYPERDRIVE` in `wrangler.jsonc`. Hyperdrive holds the password, so neither the code nor the build
+ever sees it, and it keeps connections to Neon open, so a save takes milliseconds. Previews have no
+database binding, so a preview saves nothing.
+
+**Setting it up (done once):**
+
+1. **Production tables.** In the terminal, in the project folder (the address is typed into a
+   hidden prompt, so it is not saved in the shell history):
+   ```bash
+   read -rs "DATABASE_URL?Production address (direct, no -pooler): " && export DATABASE_URL && echo
+   export DB_ALLOW_HOST=<the production host, between @ and />
+   npm run db:migrate && npm run db:seed && npm run db:check
+   unset DATABASE_URL DB_ALLOW_HOST
+   ```
+2. **Hyperdrive.** Cloudflare → **Storage & databases** → **Hyperdrive** → **Create configuration**
+   *(label may differ)* → name `arpenart-db` → paste the production address (direct, no `-pooler`)
+   → **Caching: off** → **Create**. Copy the configuration's **ID**: it is not a secret.
+3. Put the ID in `wrangler.jsonc` → `hyperdrive` → `id`, in a pull request. Once merged, the site
+   saves orders, and the privacy page says so (the build sees the binding).
+
+**On a developer's computer:** `npm run dev` saves to the database in `.env.local`'s
+`DATABASE_URL` (use the Neon `dev` branch, never production). `npm run cf:preview` needs
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` set to a local or `dev` address.
+

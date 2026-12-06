@@ -3,7 +3,8 @@
 //
 //  1. The non-secret settings in wrangler.jsonc `vars` (SITE_ORIGIN) are
 //     handed to the build too: pages made in advance read them while they are
-//     made, and a Worker's vars only exist once it runs.
+//     made, and a Worker's vars only exist once it runs. So is whether the
+//     Worker has a database (ORDERS_DATABASE, for the privacy page).
 //  2. OpenNext builds the site into .open-next/, and the pages it made in
 //     advance are put among the deployed files, for every way of deploying.
 //  3. NO VALUE FROM A LOCAL .env FILE MAY LEAVE THIS MACHINE. OpenNext copies
@@ -33,6 +34,9 @@ const folders = mediaFolders(wrangler);
 for (const [name, value] of Object.entries(wrangler.vars ?? {})) {
   if (typeof value === "string" && !process.env[name]) process.env[name] = value;
 }
+// the privacy page names the database only when the Worker can reach one
+// (lib/server/db.ts reads the HYPERDRIVE binding)
+if ((wrangler.hyperdrive ?? []).some((h) => h.binding === "HYPERDRIVE")) process.env.ORDERS_DATABASE = "1";
 
 // 2 ─ the OpenNext build (which runs `npm run build`, i.e. `next build`)
 const cli = join(ROOT, "node_modules", "@opennextjs", "cloudflare", "dist", "cli", "index.js");

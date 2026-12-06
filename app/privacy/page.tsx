@@ -53,6 +53,10 @@ export default function Page() {
   // lib/server/mail.ts deliver(): Resend, a verified sender AND the bot check
   // (2026-11-01, review SRV-1 — without the check the copy was an open relay)
   const buyerCopy = resend && verified && turnstileCheck;
+  // orders and messages are also saved (lib/server/db.ts). Set by
+  // scripts/cf-build.mjs when wrangler.jsonc binds the database (HYPERDRIVE),
+  // which is the only way the running site can reach it.
+  const saved = env.ORDERS_DATABASE === "1";
   const hooked =
     orderHook && contactHook ? "Orders and messages" : orderHook ? "Orders" : contactHook ? "Messages" : "";
 
@@ -113,9 +117,14 @@ export default function Page() {
             <p>When you ask to sign in, the link is emailed to the address you gave, through
             Resend.</p>
           )}
+          {saved && (
+            <p>Orders and messages are also saved in the shop&rsquo;s database, so that Arpine keeps a
+            record of them. The database is run by Neon, a database service, on servers in
+            Frankfurt, Germany.</p>
+          )}
           <p>
-            If an order or a message is received but cannot be passed on, a copy of it is written
-            to the server&rsquo;s log so that it is not lost. Vercel keeps that log only for a short
+            If an order or a message is received but can be {saved ? "neither saved nor passed on" : "not passed on"},
+            a copy of it is written to the server&rsquo;s log so that it is not lost. Vercel keeps that log only for a short
             time, and the people who run the site can read it there. A form sent before the page
             has finished loading is not read at all: the site only sends you back to the form,
             which then says that nothing was sent, and nothing you typed is kept.

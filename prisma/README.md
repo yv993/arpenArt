@@ -1,8 +1,9 @@
 # The database
 
-Postgres, managed with [Prisma](https://www.prisma.io/docs/orm/v7) 7. On this branch **the website does
-not use it yet**: pages, the cart and `/api/order` still read `lib/content.ts` and the JSON files. The
-order, customer and message tables start empty.
+Postgres, managed with [Prisma](https://www.prisma.io/docs/orm/v7) 7. **The website saves orders and
+contact messages here** (`lib/server/db.ts`, plain SQL through `pg`, reached through Cloudflare
+Hyperdrive: `docs/CLOUDFLARE.md` §9). Pages, the cart and the price checks still read `lib/content.ts`
+and the JSON files; `db:seed` copies them into the product tables.
 
 Every Prisma package is pinned to the **same exact version**. A plain `npm install prisma` can fetch
 another major version. Until the site uses the database, all of them are development tools.
@@ -185,12 +186,16 @@ The import is one transaction: it happens completely or not at all.
 3. Fix the problem in a **new** migration, test it on the test branch, then run `npm run db:migrate`.
 4. Only if the change really did complete, use `--applied <migration name>` instead.
 
-## Before the website uses it
+## What the website writes
 
-- **Test a real Cloudflare build.** OpenNext's guide and Prisma 7's own guide set up the client
-  differently. Choose the one that works there, and check the size of the app. Only the generator and
-  the imports would change, not the tables.
-- Move `@prisma/client` and `@prisma/adapter-pg` to `dependencies`, and run `db:generate` before the
-  build.
-- **Update the privacy page** to say what is stored, where and for how long. Arpine decides how long.
+`lib/server/db.ts` adds rows and changes none: `customers` (the email only), `orders`, `order_lines`,
+one `order_events` row (`created`, actor `site`) per order, and `contact_messages`. A line's
+`variant_id` follows *Matching a cart line* above. It does not use the Prisma client: that client is
+not yet proven inside a Cloudflare Worker, and `pg` is. **A change to these tables must be matched in
+that file's SQL.**
+
+Still to do:
+
+- **How long data is kept.** Arpine decides; the privacy page promises nothing until she does.
+- Rows in `notifications` (which emails went out) are not written yet.
 - Add a way to delete rows from `used_links` after they expire.
