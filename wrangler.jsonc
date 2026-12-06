@@ -54,11 +54,22 @@
   // THE DATABASE (Neon's production branch), through Hyperdrive `arpenart-db`
   // with caching off: orders and messages are saved there (lib/server/db.ts).
   // The ID is not a secret; the address and password are kept by Cloudflare.
-  // A local run (`wrangler dev`, `opennextjs-cloudflare preview`) needs
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead, and must
-  // never be given production's address. scripts/cf-build.mjs reads this
-  // block to tell the privacy page that orders are saved.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "c34abfd7d00e4170a136a05626a5ed0a" }],
+  // scripts/cf-build.mjs reads this block to tell the privacy page that
+  // orders are saved.
+  //
+  // localConnectionString: what the binding gives a LOCAL run instead
+  // (`wrangler dev`, `opennextjs-cloudflare preview`, and the deploy command,
+  // which starts a local copy of the bindings first and refuses to without
+  // one). Nothing listens there, so a local run saves nothing; to save to the
+  // `dev` branch, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE,
+  // which wins over it. Never give a local run production's address.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "c34abfd7d00e4170a136a05626a5ed0a",
+      "localConnectionString": "postgresql://local:local@127.0.0.1:9/none"
+    }
+  ],
   // NOT SECRET, AND REPLACED ON EVERY DEPLOY. Settings typed into the
   // dashboard as plain "Text" are deleted by the next deploy; secrets go in
   // as type "Secret", which deploys never touch.
