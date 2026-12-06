@@ -5,8 +5,8 @@ where everything lives, how a change reaches the site, and where each setting an
 Dashboard labels change from time to time. Where a button may have another name, the text says
 *(label may differ)*: look for the nearest equivalent.
 
-Until the domain moves (section 7), **Vercel stays live and unchanged**. The Cloudflare site is a
-test site at `https://arpenart.<account>.workers.dev`.
+The site's address is **`https://www.arpenart.com`** (section 10); `arpenart.com` sends visitors
+on to it. The old Vercel site stays up, unchanged, until it is switched off (section 7).
 
 ---
 
@@ -133,7 +133,7 @@ deploys never delete Secrets, but they do delete plain "Text" variables typed in
 | `ORDER_TO_EMAIL` | The inbox that gets orders and messages. For testing: your own email | You | Secret | Secret |
 | `MAIL_FROM` | The sender, e.g. `ArpenArt <shop@arpenart.com>`. Needs the domain verified in Resend (DNS records at GoDaddy, `docs/LAUNCH-CHECKLIST.md` §1.2). For a first test, `ArpenArt <onboarding@resend.dev>` sends only to the Resend account's own email, and sign-in stays off. | You / Resend | Text | Secret |
 | `AUTH_SECRET` | Signs sign-in links and the sign-in cookie | `openssl rand -base64 32` | Secret | Secret |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The bot-check widget | Cloudflare → Turnstile → the widget. Add the `workers.dev` host to the widget's hostnames. | Text | Secret |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The bot-check widget | Cloudflare → Turnstile → the widget. Its hostnames: `arpenart.com` (and the `workers.dev` host while that is on). | Text | Secret |
 | `TURNSTILE_SECRET_KEY` | The bot check on the server | The same widget | Secret | Secret |
 | `CONTACT_FROM`, `ORDER_WEBHOOK_URL`, `CONTACT_WEBHOOK_URL`, `WEBHOOK_SECRET` | Only if they are used (see `README.md`) | You | Secret | Secret |
 
@@ -163,15 +163,18 @@ file and stops if it finds one (it prints key names only). Workers Builds has no
 - **Logs:** Cloudflare → `arpenart` → **Observability** / **Logs** *(label may differ)*. An order
   that no email or webhook accepted is written there; it is the only copy.
 
-## 7. Later: the go-live (a separate task)
+## 7. The go-live: what is left
 
-1. Move the nameservers of `arpenart.com` from GoDaddy to Cloudflare. The domain stays registered
-   at GoDaddy; turn off DNSSEC there first.
-2. Attach `www.arpenart.com` to the Worker, set `NEXT_PUBLIC_SITE_URL` (A and B), and build again.
+Done: the nameservers moved to Cloudflare, the domain is attached (section 10), and the privacy
+page names the host the build is for. Still to do:
+
+1. Verify `arpenart.com` in Resend, then set `MAIL_FROM` (an address `@arpenart.com`) and
+   `ORDER_TO_EMAIL` (Arpine's inbox), in A and B, and build again.
+2. Set `NEXT_PUBLIC_SITE_URL` to `https://www.arpenart.com` (A and B) and build again, when the
+   site may be found by search engines. It opens robots.txt and the sitemap.
 3. Turn off the `workers.dev` address (`"workers_dev": false` in `wrangler.jsonc`).
-4. Update the privacy page, which still says Vercel hosts the site, and its note on logs.
-5. Add Cloudflare's edge cache for the pictures. It does not work on `workers.dev` addresses.
-6. Switch Vercel off.
+4. Add Cloudflare's edge cache for the pictures.
+5. Switch Vercel off.
 
 ## 8. Commands
 
@@ -222,3 +225,16 @@ in Neon, update the configuration (Hyperdrive → `arpenart-db` → **Settings**
 `DATABASE_URL` (use the Neon `dev` branch, never production). `npm run cf:preview` needs
 `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` set to a local or `dev` address.
 
+## 10. The domain
+
+`arpenart.com` is registered at GoDaddy, and its nameservers are Cloudflare's (`kianchau` and
+`teagan.ns.cloudflare.com`), so its DNS is managed in Cloudflare → `arpenart.com` → **DNS**.
+
+- `www.arpenart.com` and `arpenart.com` are **Custom Domains** of the Worker: Cloudflare →
+  Workers & Pages → `arpenart` → **Settings** → **Domains & Routes** *(label may differ)*.
+  Cloudflare made their DNS records and certificates itself; do not edit those records.
+  They are attached in the dashboard, not in `wrangler.jsonc`, and a deploy leaves them as they are.
+- The site's address is `SITE_ORIGIN` in `wrangler.jsonc`: `https://www.arpenart.com`.
+  `cloudflare/worker.ts` sends every request for `arpenart.com` on to it (308, path kept).
+- The Turnstile widget `arpenart` lists `arpenart.com` among its hostnames, which covers `www`.
+- Email for the domain (Resend's records) is added in the same **DNS** page.

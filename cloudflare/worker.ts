@@ -36,7 +36,16 @@ const FOLDERS = new Set(table.folders);
 
 export default {
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    // ONE ADDRESS: the bare domain (arpenart.com) sends every request on to
+    // the www address that SITE_ORIGIN names, path and query kept, so links,
+    // sign-in cookies and search engines all see a single site. 308 keeps the
+    // method, so a form posted to the bare domain is not turned into a GET.
+    const site = new URL(env.SITE_ORIGIN);
+    if (site.hostname.startsWith("www.") && url.hostname === site.hostname.slice(4)) {
+      return Response.redirect(`${site.origin}${pathname}${url.search}`, 308);
+    }
     // "/studio/film-01.mp4": a folder, then at least one more character. The
     // pages /cart and /stories share a folder's name and are not matched.
     const slash = pathname.indexOf("/", 1);

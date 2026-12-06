@@ -78,7 +78,7 @@ values are read at build (pages, `NEXT_PUBLIC_*`) as well as at run time (API ro
 | `TURNSTILE_SECRET_KEY` | **yes** | The server enforces the Turnstile check only when this **and** the site key are set (with the secret alone no widget renders, so nothing is enforced). Set both keys or neither. Both are also needed for the buyer's copy of an order (see *Delivery semantics*). |
 | `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION`, `BING_SITE_VERIFICATION` | no | The verification codes for Search Console, Yandex Webmaster and Bing Webmaster Tools; each emits its meta tag when set. |
 | `RESEND_API_BASE` | — | **Test only.** Overrides `https://api.resend.com` so a local mock can stand in. Never set it on Vercel. |
-| `SITE_ORIGIN` | no | **Cloudflare only**, set in `wrangler.jsonc` `vars`, not in `.env.local`: the `workers.dev` address the site answers on before it has its own domain. Social cards, JSON-LD and sign-in links point there; it never opens the site to search engines (only `NEXT_PUBLIC_SITE_URL` does). |
+| `SITE_ORIGIN` | no | **Cloudflare only**, set in `wrangler.jsonc` `vars`, not in `.env.local`: the site's own address, `https://www.arpenart.com`. Social cards, JSON-LD and sign-in links point there; it never opens the site to search engines (only `NEXT_PUBLIC_SITE_URL` does). |
 
 **Delivery semantics.** An order (or message) goes to the webhook **and** to Arpine by Resend
 when both are configured — not either/or. `delivered` is true when at least one channel

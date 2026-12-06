@@ -57,6 +57,9 @@ export default function Page() {
   // scripts/cf-build.mjs when wrangler.jsonc binds the database (HYPERDRIVE),
   // which is the only way the running site can reach it.
   const saved = env.ORDERS_DATABASE === "1";
+  // who runs the servers: Vercel sets VERCEL on its builds; every other
+  // build is the Cloudflare one (scripts/cf-build.mjs)
+  const host = env.VERCEL ? "Vercel" : "Cloudflare";
   const hooked =
     orderHook && contactHook ? "Orders and messages" : orderHook ? "Orders" : contactHook ? "Messages" : "";
 
@@ -95,7 +98,7 @@ export default function Page() {
           <h2 className="ap-kicker" style={label}>Where it goes</h2>
           <p>
             What you send is for {brand.artist}, who runs this shop. The forms are received by this
-            site&rsquo;s own code, which runs on servers of Vercel, the company that hosts the site.
+            site&rsquo;s own code, which runs on servers of {host}, the company that hosts the site.
           </p>
           {toArpine || hooked ? (
             <p>
@@ -124,7 +127,7 @@ export default function Page() {
           )}
           <p>
             If an order or a message is received but can be {saved ? "neither saved nor passed on" : "not passed on"},
-            a copy of it is written to the server&rsquo;s log so that it is not lost. Vercel keeps that log only for a short
+            a copy of it is written to the server&rsquo;s log so that it is not lost. {host} keeps that log only for a short
             time, and the people who run the site can read it there. A form sent before the page
             has finished loading is not read at all: the site only sends you back to the form,
             which then says that nothing was sent, and nothing you typed is kept.
@@ -183,7 +186,7 @@ export default function Page() {
 
           <h2 className="ap-kicker" style={label}>Other companies</h2>
           <p>
-            Vercel hosts the site. Like any web host, it receives your IP address and the addresses
+            {host} hosts the site. Like any web host, it receives your IP address and the addresses
             of the pages you open. Fonts, pictures and films all come from this site itself.
           </p>
           {/* The street map is the only thing here that talks to anyone else

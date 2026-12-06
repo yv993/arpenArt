@@ -54,21 +54,33 @@
   // THE DATABASE (Neon's production branch), through Hyperdrive `arpenart-db`
   // with caching off: orders and messages are saved there (lib/server/db.ts).
   // The ID is not a secret; the address and password are kept by Cloudflare.
-  // A local run (`wrangler dev`, `opennextjs-cloudflare preview`) needs
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead, and must
-  // never be given production's address. scripts/cf-build.mjs reads this
-  // block to tell the privacy page that orders are saved.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "c34abfd7d00e4170a136a05626a5ed0a" }],
+  // scripts/cf-build.mjs reads this block to tell the privacy page that
+  // orders are saved.
+  //
+  // localConnectionString: what the binding gives a LOCAL run instead
+  // (`wrangler dev`, `opennextjs-cloudflare preview`, and the deploy command,
+  // which starts a local copy of the bindings first and refuses to without
+  // one). Nothing listens there, so a local run saves nothing; to save to the
+  // `dev` branch, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE,
+  // which wins over it. Never give a local run production's address.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "c34abfd7d00e4170a136a05626a5ed0a",
+      "localConnectionString": "postgresql://local:local@127.0.0.1:9/none"
+    }
+  ],
   // NOT SECRET, AND REPLACED ON EVERY DEPLOY. Settings typed into the
   // dashboard as plain "Text" are deleted by the next deploy; secrets go in
   // as type "Secret", which deploys never touch.
   "vars": {
-    // The address the site answers on until it has its own domain. Share
-    // pictures, JSON-LD and sign-in links point here (lib/site.ts). It never
-    // opens the site to search engines: only NEXT_PUBLIC_SITE_URL does that.
-    // scripts/cf-build.mjs also hands it to the build, for the pages that are
-    // made in advance.
-    "SITE_ORIGIN": "https://arpenart.sahakyan369.workers.dev"
+    // The site's own address. Share pictures, JSON-LD and sign-in links point
+    // here (lib/site.ts), and cloudflare/worker.ts sends the bare domain on to
+    // it. It never opens the site to search engines: only
+    // NEXT_PUBLIC_SITE_URL does that. scripts/cf-build.mjs also hands it to
+    // the build, for the pages that are made in advance. The domains
+    // themselves are attached in the dashboard (docs/CLOUDFLARE.md, section 10).
+    "SITE_ORIGIN": "https://www.arpenart.com"
   },
   // Workers Logs: an order that no email or webhook took is written to the
   // log (app/api/order/route.ts), and this is where it can be read.
@@ -78,8 +90,8 @@
   // takes nothing from the settings above and fails without this block.
   "previews": {
     // The site's own address, as above: share pictures and sign-in links of a
-    // preview point at the real test site, never at a preview's address.
-    "vars": { "SITE_ORIGIN": "https://arpenart.sahakyan369.workers.dev" },
+    // preview point at the real site, never at a preview's address.
+    "vars": { "SITE_ORIGIN": "https://www.arpenart.com" },
     // The same bucket is safe to share: the Worker only reads it, and every
     // file in it is named by its content, so a preview can neither change nor
     // replace what the site sends. Previews have their own secrets (the
