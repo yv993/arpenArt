@@ -7,11 +7,19 @@ import { brand, categories, hrefOf, nav, soon } from "@/lib/content";
 import { count, read, subscribe } from "@/lib/cart";
 import ThemeToggle from "./ThemeToggle";
 import SoonModal, { SoonLink } from "./Soon";
+import GooeyNav, { gooGo, gooIndex } from "./GooeyNav";
 
 // SIGN-IN IS ON only when next.config.mjs computed it so at build (AUTH_SECRET,
 // RESEND_API_KEY and a verified sender all present). Inlined at build, so the
 // server HTML and the hydrated tree always agree.
 const SIGNIN = process.env.NEXT_PUBLIC_SIGNIN === "1";
+
+// THE LIQUID PILL ON THE OPEN SECTION (2026-12-09, GooeyNav.tsx + goo.css).
+// `false` puts the bar back exactly as it was: the markup below loses its
+// `data-goo` marks and the layer, and every rule in goo.css hangs on them.
+const GOO = true;
+const SECTIONS = nav.map((l) => l.href);
+const GOO_ITEMS = nav.map((l) => ({ label: l.label, caret: l.href === "/shop" }));
 
 // Fixed chrome: wordmark left, sections right, cart count. The count is read
 // only after mount so the server HTML and the hydrated tree agree.
@@ -31,6 +39,34 @@ export default function Chrome() {
   // which one was open (UX laws M4) — `aria-current="page"` on the link whose
   // href IS this path; quality.css marks it in the phone drawer only.
   const here = (href: string) => (path === href ? ("page" as const) : undefined);
+  // The pill's section: /shop/postcards is IN the shop, so the pill stays on
+  // SHOP there, while aria-current above still names only the page itself.
+  // -1 on the home, the cart and the small-print pages: no pill at all.
+  // A collection the shop lists at an address of its own (Armenia Eternal) is
+  // in the shop too.
+  const at = !GOO
+    ? -1
+    : categories.some((c) => hrefOf(c) === path)
+      ? SECTIONS.indexOf("/shop")
+      : gooIndex(path, SECTIONS);
+  /** A section link's word (and SHOP's caret) in a box of its own, so the
+   *  pill's engine can cut it out where the liquid is. With GOO off the word
+   *  is the link's bare child, as it always was. */
+  const word = (kids: React.ReactNode) => (GOO ? <span className="ap-goo__base">{kids}</span> : kids);
+  /** what a section link carries for the pill; nothing with GOO off */
+  const goo = (href: string) => {
+    if (!GOO) return {};
+    const i = SECTIONS.indexOf(href);
+    return {
+      "data-goo": i,
+      "data-goo-on": i === at ? "" : undefined,
+      // the drops leave on the press itself, not when the next page is in;
+      // a press that opens a new tab or window leaves this bar as it is
+      onClick: (e: React.MouseEvent) => {
+        if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) gooGo(i);
+      },
+    };
+  };
 
   useEffect(() => {
     const sync = () => setN(count(read()));
@@ -173,7 +209,7 @@ export default function Chrome() {
     <>
     {/* the one Available Soon window every page shares — see Soon.tsx */}
     <SoonModal />
-    <header className="ap-nav" data-lift={lift || undefined} ref={head}>
+    <header className="ap-nav" data-lift={lift || undefined} data-goo={GOO || undefined} ref={head}>
       {/* Arpine's own lockup (client files, 2026-08-11) replaces the text
           wordmark — the moon-face mark over the Arpen Art wordmark, ink on
           transparent, served at 2x for retina */}
@@ -234,11 +270,15 @@ export default function Chrome() {
             // KEYBOARD (2026-10-31): the list no longer opens on focus — the
             // button after the link discloses it (see `lines` above).
             <div className="ap-nav__shop" key={l.href} ref={shopBox} data-lines={lines || undefined}>
-              <Link href={l.href} aria-current={here(l.href)}>
-                {l.label}
-                <svg className="ap-nav__caret" viewBox="0 0 10 10" aria-hidden="true">
-                  <path d="M1 3l4 4 4-4z" />
-                </svg>
+              <Link href={l.href} aria-current={here(l.href)} {...goo(l.href)}>
+                {word(
+                  <>
+                    {l.label}
+                    <svg className="ap-nav__caret" viewBox="0 0 10 10" aria-hidden="true">
+                      <path d="M1 3l4 4 4-4z" />
+                    </svg>
+                  </>,
+                )}
               </Link>
               {/* no visible face of its own: it sits over the caret and shows
                   only as its focus ring; click-through for the mouse, gone on
@@ -270,8 +310,8 @@ export default function Chrome() {
               </ul>
             </div>
           ) : (
-            <Link key={l.href} href={l.href} aria-current={here(l.href)}>
-              {l.label}
+            <Link key={l.href} href={l.href} aria-current={here(l.href)} {...goo(l.href)}>
+              {word(l.label)}
             </Link>
           ),
         )}
@@ -309,6 +349,9 @@ export default function Chrome() {
             </span>
           </Link>
         </div>
+        {/* last, so it paints over the links it re-colours; gone from the
+            phone drawer and without GOO (goo.css) */}
+        {GOO && <GooeyNav index={at} items={GOO_ITEMS} />}
       </nav>
     </header>
     {/* WHERE "SKIP TO CONTENT" LANDS (2026-10-05). The skip link pointed at

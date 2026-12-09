@@ -1,0 +1,168 @@
+/* ==========================================================================
+   THE LIQUID PILL OF THE DESKTOP BAR (2026-12-09) — imported by globals.css
+   Engine and reasons: components/GooeyNav.tsx. Switch: GOO in Chrome.tsx.
+
+   Every rule hangs on `.ap-nav[data-goo]` and, but for the two lines below,
+   on the desktop bar (861px and up). With the switch off none of them match;
+   on the phone the drawer keeps its own rules in shop.css and quality.css.
+   ========================================================================== */
+
+/* the layer's two boxes are not part of the phone drawer's grid */
+.ap-goo__canvas,
+.ap-goo__over {
+  display: none;
+}
+/* …and the box round a link's word is no box at all there: the word and
+   SHOP's caret stay the link's own children for the drawer's rules */
+.ap-goo__base {
+  display: contents;
+}
+
+@media (min-width: 861px) {
+  .ap-nav[data-goo] .ap-nav__links {
+    position: relative;
+    isolation: isolate;
+    /* THE WORDS KEEP THE DISTANCE THEY HAD. The row's gap was
+       clamp(14px, 2vw, 30px) between bare words. Each word now stands in a
+       pill-sized link, so half of that gap became the link's own padding on
+       each side and the row's gap is the 2px that keeps a hovered pill from
+       touching the open one. The row is one padding wider than before, on
+       its left. */
+    --goo-gap: clamp(14px, 2vw, 30px);
+    --goo-pad: calc(var(--goo-gap) / 2 - 1px);
+    gap: 2px;
+    /* her indigo, as the site already uses it for a link under the pointer
+       and for the focus ring: #374897 by day, re-lit to #949af4 at night.
+       The words on it are the page's own ground: cream by day, navy at
+       night. */
+    --goo-pill: var(--indigo-ink);
+    --goo-on: var(--paper);
+  }
+  /* 44px for a finger or an unsteady pointer (UX laws D1), without making
+     the bar taller: the link overhangs the row by 2px above and below, and
+     the pill is drawn 4px inside it, 36px tall. */
+  .ap-nav[data-goo] .ap-nav__links a[data-goo] {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin-block: -2px;
+    padding-inline: var(--goo-pad);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  /* the word's own box, which the engine cuts out wherever the liquid is
+     (the twin label shows there instead). The cut is on this box and not on
+     the link, so the link keeps its whole 44px for the pointer and its ring. */
+  .ap-nav[data-goo] .ap-nav__links .ap-goo__base {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* the pill says where the pointer is; the drawn underline would say it twice */
+  .ap-nav[data-goo] .ap-nav__links a[data-goo]::after {
+    display: none;
+  }
+  /* THE PLAIN PILL. quality.css gave these links a 44px hit box on ::before;
+     the link is that tall itself now, so the same box is the pill a browser
+     paints with no help: in the server's HTML, without scripts, without
+     WebGL2, under reduced motion before the script is in, and whenever the
+     browser has taken the canvas's context away. */
+  .ap-nav[data-goo] .ap-nav__links a[data-goo]::before {
+    left: 0;
+    right: 0;
+    top: 4px;
+    bottom: 4px;
+    height: auto;
+    transform: none;
+    z-index: -1;
+    border-radius: 999px;
+  }
+  .ap-nav[data-goo] .ap-nav__links a[data-goo-on]::before {
+    background: var(--goo-pill);
+  }
+  .ap-nav[data-goo] .ap-nav__links a[data-goo-on],
+  .ap-nav[data-goo] .ap-nav__links a[data-goo-on]:hover {
+    color: var(--goo-on);
+  }
+  /* …and while the canvas is drawing, it stands down: the liquid is the
+     pill, and the twin labels carry the on-pill colour only where the
+     liquid is, so a word half under a drop is half and half. */
+  .ap-nav[data-goo] .ap-nav__links[data-goo-live] a[data-goo-on]::before {
+    background: none;
+  }
+  .ap-nav[data-goo] .ap-nav__links[data-goo-live] a[data-goo-on] {
+    color: inherit;
+  }
+  .ap-nav[data-goo] .ap-nav__links[data-goo-live] a[data-goo-on]:hover {
+    color: var(--indigo-ink);
+  }
+
+  /* the canvas: behind the words, over the bar's glass. Its `color` is how
+     the engine reads the pill's colour in whichever theme is on. */
+  .ap-nav[data-goo] .ap-goo__canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    color: var(--goo-pill);
+  }
+  /* wider than its box on purpose (the drops' margin): the page's own
+     `max-width: 100%` on pictures would squeeze it and shift the pill */
+  .ap-goo__canvas canvas {
+    position: absolute;
+    display: none;
+    max-width: none;
+  }
+  .ap-nav__links[data-goo-live] .ap-goo__canvas canvas {
+    display: block;
+  }
+  /* the twin labels: clipped to the liquid by the engine, hidden without it */
+  .ap-nav[data-goo] .ap-goo__over {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--goo-on);
+    visibility: hidden;
+    clip-path: inset(100%);
+  }
+  .ap-nav[data-goo] .ap-nav__links[data-goo-live] .ap-goo__over {
+    visibility: visible;
+  }
+  /* the same box as the link it covers (the engine sets its place and size) */
+  .ap-goo__twin {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    padding-inline: var(--goo-pad);
+    white-space: nowrap;
+  }
+  /* SHOP's caret turns over while its list is open; its twin turns with it */
+  .ap-nav[data-goo] .ap-nav__links:has(.ap-nav__shop:hover) .ap-goo__twin .ap-nav__caret,
+  .ap-nav[data-goo] .ap-nav__links:has(.ap-nav__shop[data-lines]) .ap-goo__twin .ap-nav__caret {
+    transform: rotate(180deg);
+  }
+
+  /* WHAT HUNG FROM THE WORD SHOP hangs from it still. The list's own words
+     lined up with the S (18px of padding, 18px to the left), and the
+     keyboard's button sat over the caret at the box's right edge; the word
+     and the caret are one padding further in now. */
+  .ap-nav[data-goo] .ap-nav__menu {
+    left: calc(var(--goo-pad) - 18px);
+  }
+  .ap-nav[data-goo] .ap-nav__lines {
+    right: calc(var(--goo-pad) - 3px);
+  }
+  /* the night switch, the account and the cart keep the row's old gap:
+     CONTACT's padding is half of it already */
+  .ap-nav[data-goo] .ap-nav__util > * {
+    margin-left: calc(var(--goo-gap) - 2px);
+  }
+  .ap-nav[data-goo] .ap-nav__util > :first-child {
+    margin-left: calc(var(--goo-gap) - var(--goo-pad) - 2px);
+  }
+}
