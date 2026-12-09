@@ -80,7 +80,10 @@
     // NEXT_PUBLIC_SITE_URL does that. scripts/cf-build.mjs also hands it to
     // the build, for the pages that are made in advance. The domains
     // themselves are attached in the dashboard (docs/CLOUDFLARE.md, section 10).
-    "SITE_ORIGIN": "https://www.arpenart.com"
+    "SITE_ORIGIN": "https://www.arpenart.com",
+    // Opens the site to search engines (robots.txt, the robots meta tag, the
+    // sitemap): lib/site.ts `indexable`. Vardan's decision, 2026-12-09.
+    "NEXT_PUBLIC_SITE_URL": "https://www.arpenart.com"
   },
   // Workers Logs: an order that no email or webhook took is written to the
   // log (app/api/order/route.ts), and this is where it can be read.
