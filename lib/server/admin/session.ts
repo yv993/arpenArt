@@ -10,9 +10,13 @@ import type { Role } from "./rules";
 // WHO IS SIGNED IN TO THE ADMIN PANEL.
 //
 //  · THE COOKIE holds 32 random bytes; the database keeps only their SHA-256.
-//    HttpOnly (no script reads it), SameSite=Strict (no other site's page can
-//    make the browser send it), and in production Secure with the __Host-
-//    prefix (only this exact host, over https, for the whole site).
+//    HttpOnly (no script reads it), SameSite=Lax (another site can link to a
+//    panel page, which then opens signed in, but its forms cannot send the
+//    cookie; server actions are posts, and Next.js also checks their Origin),
+//    and in production Secure with the __Host- prefix (only this exact host,
+//    over https, for the whole site). Not Strict: a link from an email then
+//    arrived without the cookie and showed the sign-in form to someone who
+//    was signed in.
 //  · TWO KINDS OF SESSION: "half" after a right password (10 minutes, opens
 //    only the code step), "full" after the authenticator code. Every page and
 //    every action asks for a full one again — a layout check alone does not
@@ -137,7 +141,7 @@ export async function setSessionCookie(token: string, full: boolean) {
     name: COOKIE,
     value: token,
     httpOnly: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     secure: process.env.NODE_ENV === "production",
     maxAge: (full ? FULL_MS : HALF_MS) / 1000,
@@ -149,7 +153,7 @@ export async function clearSessionCookie() {
     name: COOKIE,
     value: "",
     httpOnly: true,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     secure: process.env.NODE_ENV === "production",
     maxAge: 0,

@@ -3,8 +3,10 @@
 // in Node (dev, tests, scripts) and in a Cloudflare Worker.
 //
 //  · PASSWORDS: PBKDF2-SHA256, 100,000 rounds, a 16-byte random salt. 100,000
-//    is the most a Worker allows (it refuses more). The stored text names the
-//    rounds, so a stronger setting can come later without breaking old ones.
+//    is the most a Worker allows (it refuses more), so it is the ceiling here.
+//    The stored text names the algorithm and the rounds: a hash is checked
+//    with the rounds it was made with, and a stronger scheme needs a new
+//    algorithm name next to this one.
 //  · AUTHENTICATOR CODES: TOTP (RFC 6238): HMAC-SHA1, 30 s, 6 digits — what
 //    Google Authenticator and every other app expects.
 //  · THE AUTHENTICATOR KEY is stored AES-GCM encrypted with a key derived
@@ -18,6 +20,7 @@ const enc = new TextEncoder();
 const subtle = () => globalThis.crypto.subtle;
 
 export const PBKDF2_ROUNDS = 100_000;
+const MIN_ROUNDS = 10_000;
 const TOTP_STEP_S = 30;
 
 /** ADMIN_SECRET is long enough to be a key; shorter or unset, the panel is off. */
@@ -80,8 +83,16 @@ export async function hashPassword(password: string): Promise<string> {
  *  account exists. */
 export async function checkPassword(password: string, stored: string | null | undefined): Promise<boolean> {
   const parts = (stored ?? "").split("$");
-  const ok = parts.length === 4 && parts[0] === "pbkdf2-sha256" && /^\d+$/.test(parts[1]);
-  const rounds = ok ? Math.min(Number(parts[1]), PBKDF2_ROUNDS) : PBKDF2_ROUNDS;
+  const storedRounds = Number(parts[1]);
+  // rounds outside what a Worker can compute cannot be checked here: refused,
+  // not quietly checked with other rounds (which could never match)
+  const ok =
+    parts.length === 4 &&
+    parts[0] === "pbkdf2-sha256" &&
+    /^\d+$/.test(parts[1]) &&
+    storedRounds >= MIN_ROUNDS &&
+    storedRounds <= PBKDF2_ROUNDS;
+  const rounds = ok ? storedRounds : PBKDF2_ROUNDS;
   let salt = randomBytes(16);
   let want: Uint8Array<ArrayBuffer> | null = null;
   try {
@@ -98,7 +109,9 @@ export function passwordProblem(password: string, repeat: string, email: string)
   if (password.length < 12) return "The password needs at least 12 characters.";
   if (password.length > 200) return "The password can have at most 200 characters.";
   if (password !== repeat) return "The two passwords are not the same.";
-  if (password.toLowerCase().includes(email.toLowerCase().split("@")[0]) && email.length > 3)
+  // only a name long enough to mean something: "a@…" must not forbid every "a"
+  const name = email.toLowerCase().split("@")[0];
+  if (name.length >= 4 && password.toLowerCase().includes(name))
     return "The password must not contain your email name.";
   return null;
 }

@@ -201,6 +201,7 @@ export default async function Order({ params }: { params: Promise<{ ref: string 
           <h2>Payment, tracking and private note</h2>
           <ActionForm action={saveDetails} submit="Save">
             <input type="hidden" name="ref" value={o.ref} />
+            <input type="hidden" name="version" value={o.version} />
             <div className="adm-grid">
               <label className="adm-field">
                 <span>Final total (AMD)</span>

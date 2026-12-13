@@ -60,7 +60,7 @@ There is always at least one owner. The last owner can't be turned off or made a
 - **Wrong tries lock the account.** After 5 wrong passwords or codes in a row, the account is locked for 15 minutes. One internet connection may try only 10 times in 15 minutes.
 - **The error says nothing about the account.** The sign-in form gives the same answer whether or not an email has an account.
 - **Sessions end on their own.** A sign-in ends after 12 hours unused, and after 7 days in any case. Changing your password signs out your other devices.
-- **Other sites can't use your sign-in.** The cookie (`__Host-ap_admin`) can't be read by scripts or sent from other sites.
+- **Other sites can't use your sign-in.** The cookie (`__Host-ap_admin`) can't be read by scripts, and forms on other sites can't send it. A link to the panel (from an email, for example) opens it signed in.
 - **Nothing is cached or indexed.** The panel's pages are never cached and never shown in search engines.
 - **Every change is recorded.** Order changes are in each order's history, with the admin's name. Sign-ins and team changes are in Activity.
 

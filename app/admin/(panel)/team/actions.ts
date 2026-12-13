@@ -23,6 +23,13 @@ async function base(): Promise<string> {
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:4000"}`;
 }
 
+/** the account or invite a form names; null when it names none (a form
+ *  changed by hand must get "Not found", not a database error) */
+function idOf(form: FormData): number | null {
+  const id = Number(clean(form.get("id"), 12));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 async function owners(c: Client, except: number): Promise<number> {
   const r = await c.query<{ n: number }>(
     "SELECT count(*)::int AS n FROM admins WHERE role = 'owner' AND disabled_at IS NULL AND id <> $1",
@@ -75,21 +82,30 @@ export async function inviteAdmin(_: FormState, form: FormData): Promise<FormSta
   return { ok: mailed ? `Invitation emailed to ${email}.` : "Invitation made. Email is not set up, so send the link yourself.", link };
 }
 
+const NOT_FOUND = "not-found";
+const TURNED_OFF = "turned-off";
+
 export async function resetAdmin(_: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("owner");
-  const id = Number(clean(form.get("id"), 12));
+  const id = idOf(form);
+  if (id === null) return { error: "Not found." };
   const out = await db(async (c) => {
-    const r = await c.query<{ email: string; name: string; role: "owner" | "helper" }>(
-      "SELECT email, name, role FROM admins WHERE id = $1",
+    const r = await c.query<{ email: string; name: string; role: "owner" | "helper"; off: boolean }>(
+      "SELECT email, name, role, disabled_at IS NOT NULL AS off FROM admins WHERE id = $1",
       [id],
     );
-    const a = r.rows[0];
-    if (!a) return null;
+    const row = r.rows[0];
+    if (!row) return NOT_FOUND;
+    // finishing the link would not turn the account on: it would only look
+    // like it worked, and every sign-in would then fail
+    if (row.off) return TURNED_OFF;
+    const a = { email: row.email, name: row.name, role: row.role };
     const p = await createInvite(c, { ...a, createdById: me.id });
     await logEvent(c, me.id, "invite", `new setup link for ${a.name}`);
     return { ...a, path: p };
   });
-  if (!out) return { error: "Not found." };
+  if (out === NOT_FOUND) return { error: "Not found." };
+  if (out === TURNED_OFF) return { error: "This account is turned off. Turn it on first, then make a new setup link." };
   const link = (await base()) + out.path;
   const mailed = await deliver(out.email, out.name, link, true);
   return {
@@ -100,7 +116,8 @@ export async function resetAdmin(_: FormState, form: FormData): Promise<FormStat
 
 export async function setDisabled(_: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("owner");
-  const id = Number(clean(form.get("id"), 12));
+  const id = idOf(form);
+  if (id === null) return { error: "Not found." };
   const off = clean(form.get("off"), 5) === "1";
   if (id === me.id) return { error: "You cannot turn off your own account." };
   const err = await db(async (c) => {
@@ -109,7 +126,14 @@ export async function setDisabled(_: FormState, form: FormData): Promise<FormSta
     if (!a) return "Not found.";
     if (off && a.role === "owner" && (await owners(c, id)) === 0) return "This is the last owner; it cannot be turned off.";
     await c.query("UPDATE admins SET disabled_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE id = $1", [id, off]);
-    if (off) await c.query("DELETE FROM admin_sessions WHERE admin_id = $1", [id]);
+    if (off) {
+      await c.query("DELETE FROM admin_sessions WHERE admin_id = $1", [id]);
+      // a setup link still out would let them set a password for nothing
+      await c.query(
+        "UPDATE admin_invites SET used_at = now() WHERE used_at IS NULL AND email = (SELECT email FROM admins WHERE id = $1)",
+        [id],
+      );
+    }
     await logEvent(c, me.id, off ? "disable" : "enable", a.name);
     return null;
   });
@@ -119,7 +143,8 @@ export async function setDisabled(_: FormState, form: FormData): Promise<FormSta
 
 export async function setRole(_: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin("owner");
-  const id = Number(clean(form.get("id"), 12));
+  const id = idOf(form);
+  if (id === null) return { error: "Not found." };
   const role = clean(form.get("role"), 10) === "owner" ? "owner" : "helper";
   const err = await db(async (c) => {
     const r = await c.query<{ role: string; name: string }>("SELECT role, name FROM admins WHERE id = $1 FOR UPDATE", [id]);
@@ -137,7 +162,8 @@ export async function setRole(_: FormState, form: FormData): Promise<FormState> 
 
 export async function cancelInvite(_: FormState, form: FormData): Promise<FormState> {
   await requireAdmin("owner");
-  const id = Number(clean(form.get("id"), 12));
+  const id = idOf(form);
+  if (id === null) return { error: "Not found." };
   await db((c) => c.query("UPDATE admin_invites SET used_at = now() WHERE id = $1 AND used_at IS NULL", [id]));
   return { ok: "Link cancelled." };
 }

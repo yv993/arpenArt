@@ -17,9 +17,17 @@ const hrefWith = (s: Search, change: Partial<Search>) => {
   return q ? `/admin/orders?${q}` : "/admin/orders";
 };
 
-export default async function Orders({ searchParams }: { searchParams: Promise<Search> }) {
+/** a parameter given twice (?q=a&q=b) arrives as a list: the first one counts */
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+export default async function Orders({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const me = await requireAdmin();
-  const s = await searchParams;
+  const raw = await searchParams;
+  const s: Search = { status: one(raw.status), q: one(raw.q), page: one(raw.page) };
   const page = Math.max(1, Number(s.page) || 1);
   const { rows, total, counts } = await db((c) => listOrders(c, { status: s.status, q: s.q, page }));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

@@ -57,6 +57,10 @@ export async function finishSetup(_: FormState, form: FormData): Promise<FormSta
   const codeHashes = await Promise.all(codes.map((c) => sha256(normaliseRecovery(c))));
 
   const done = await db(async (c) => {
+    // a turned-off account stays off: setting it up would look like it worked
+    // and then every sign-in would fail. Nothing is written, the link is kept.
+    const off = await c.query("SELECT 1 FROM admins WHERE email = $1 AND disabled_at IS NOT NULL", [invite.email]);
+    if (off.rows.length) return "off";
     // spend the link first: of two tabs sending at once, only one gets here
     const spent = await c.query("UPDATE admin_invites SET used_at = now() WHERE id = $1 AND used_at IS NULL", [invite.id]);
     if (spent.rowCount !== 1) return null;
@@ -81,6 +85,7 @@ export async function finishSetup(_: FormState, form: FormData): Promise<FormSta
     await logEvent(c, id, "setup", invite.existing ? "new password and authenticator" : `new ${invite.role} account`);
     return true;
   });
+  if (done === "off") return { error: "This account is turned off. Ask the owner to turn it on first." };
   if (!done) return { error: "This link was already used. Ask the owner for a new one." };
   return { ok: "All set. Your account is ready.", codes };
 }

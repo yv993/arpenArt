@@ -2,6 +2,7 @@
 
 import { clean } from "@/lib/server/intake";
 import { canMove, isStatus, STATUS_WORDS } from "@/lib/server/admin/rules";
+import { VERSION } from "@/lib/server/admin/orders";
 import { db, logEvent, requireAdmin } from "@/lib/server/admin/session";
 import type { FormState } from "../../ui";
 
@@ -11,7 +12,8 @@ import type { FormState } from "../../ui";
 //
 //  · A STATUS CHANGE is saved only if the order still has the status the
 //    admin was looking at: of two people pressing at once, the second is told
-//    to reload instead of silently undoing the first.
+//    to reload instead of silently undoing the first. The same for payment,
+//    tracking and note: saved only if the order is the version the admin saw.
 //  · Every change leaves a line in order_events with the admin's name. The
 //    note's text is never copied there: anonymising clears admin_note, and
 //    the history must not keep a copy.
@@ -19,6 +21,7 @@ import type { FormState } from "../../ui";
 
 const CHANGED = "This order was changed meanwhile. Reload the page to see it.";
 const GONE = "This order was anonymised; it cannot be changed.";
+const KEEP_TOTAL = "The final total cannot be emptied. To change it, write the new number.";
 
 /** a whole number of dram, empty = null, or "bad" */
 function amount(v: FormDataEntryValue | null): number | null | "bad" {
@@ -81,6 +84,7 @@ export async function moveStatus(_: FormState, form: FormData): Promise<FormStat
 export async function saveDetails(_: FormState, form: FormData): Promise<FormState> {
   const me = await requireAdmin();
   const ref = clean(form.get("ref"), 40);
+  const seen = clean(form.get("version"), 30);
   const total = amount(form.get("total"));
   if (total === "bad") return { error: "The final total must be a whole number of dram." };
   const payment = clean(form.get("payment"), 60) || null;
@@ -93,12 +97,17 @@ export async function saveDetails(_: FormState, form: FormData): Promise<FormSta
       .slice(0, 2000) || null;
 
   const out = await db(async (c) => {
-    const r = await c.query<{ id: number; confirmed_total: number | null; admin_note: string | null }>(
-      "SELECT id, confirmed_total, admin_note FROM orders WHERE ref = $1 AND anonymised_at IS NULL FOR UPDATE",
+    const r = await c.query<{ id: number; confirmed_total: number | null; admin_note: string | null; version: string }>(
+      `SELECT id, confirmed_total, admin_note, ${VERSION} AS version
+         FROM orders WHERE ref = $1 AND anonymised_at IS NULL FOR UPDATE`,
       [ref],
     );
     const o = r.rows[0];
     if (!o) return GONE;
+    if (o.version !== seen) return CHANGED;
+    // an agreed price is changed, never emptied: an empty field would erase
+    // it with no line in the history
+    if (total === null && o.confirmed_total !== null) return KEEP_TOTAL;
     await c.query(
       `UPDATE orders SET confirmed_total = $2, payment_method = $3, tracking_number = $4, admin_note = $5,
               updated_at = now()

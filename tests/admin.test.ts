@@ -49,6 +49,10 @@ test("password hash accepts the right password only", async () => {
   assert.equal(await checkPassword("anything", "garbage"), false);
   assert.equal(await checkPassword("anything", "pbkdf2-sha256$100000$!!$??"), false);
   assert.notEqual(await hashPassword("same"), await hashPassword("same"), "salted");
+  // a hash is checked with the rounds it names; rounds a Worker cannot run are refused
+  const [, , salt, hash] = h.split("$");
+  assert.equal(await checkPassword("correct horse battery", `pbkdf2-sha256$200000$${salt}$${hash}`), false);
+  assert.equal(await checkPassword("correct horse battery", `pbkdf2-sha256$50000$${salt}$${hash}`), false);
 });
 
 test("password rules", () => {
@@ -56,6 +60,9 @@ test("password rules", () => {
   assert.match(passwordProblem("long enough pass", "long enough pasz", "a@b.am") ?? "", /not the same/);
   assert.match(passwordProblem("arpine-is-great-1", "arpine-is-great-1", "arpine@x.am") ?? "", /email/);
   assert.equal(passwordProblem("a good long password", "a good long password", "arpine@x.am"), null);
+  // a short email name forbids nothing: "a@…" must still allow passwords with an "a"
+  assert.equal(passwordProblem("a good long password", "a good long password", "a@arpenart.am"), null);
+  assert.equal(passwordProblem("jolly good long password", "jolly good long password", "jo@x.am"), null);
 });
 
 test("tokens are random and hash to 64 hex", async () => {

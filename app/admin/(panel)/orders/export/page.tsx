@@ -4,12 +4,14 @@ import { requireAdmin } from "@/lib/server/admin/session";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Download orders" };
 
-const ymd = (d: Date) => d.toISOString().slice(0, 10);
+/** today in Yerevan as YYYY-MM-DD: the CSV counts days in Yerevan time */
+const yerevanDay = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Yerevan", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 export default async function Export() {
   await requireAdmin("owner");
-  const now = new Date();
-  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const today = yerevanDay(new Date());
+  const first = `${today.slice(0, 7)}-01`;
   return (
     <>
       <p className="adm-back">
@@ -25,11 +27,11 @@ export default async function Export() {
           <div className="adm-grid">
             <label className="adm-field">
               <span>From</span>
-              <input type="date" name="from" defaultValue={ymd(first)} required />
+              <input type="date" name="from" defaultValue={first} required />
             </label>
             <label className="adm-field">
               <span>To (including)</span>
-              <input type="date" name="to" defaultValue={ymd(now)} required />
+              <input type="date" name="to" defaultValue={today} required />
             </label>
           </div>
           <div className="adm-form__end">

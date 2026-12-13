@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Turnstile from "@/components/Turnstile";
+import Turnstile, { turnstileToken } from "@/components/Turnstile";
 
 /** What every admin form action answers: a sentence to show, good or bad.
  *  `codes` carries recovery codes, shown once. `link` a setup link, shown
@@ -78,8 +78,15 @@ export function ActionForm({
 }) {
   const [state, run, pending] = useActionState(action, {} as FormState);
   const ref = useRef<HTMLFormElement>(null);
-  const tries = useRef(0);
+  // answers received: each one asks the bot check for a fresh token, since
+  // the server has spent the one it was sent
+  const [answers, setAnswers] = useState(0);
+  // waiting for the bot check before sending
+  const [checking, setChecking] = useState(false);
   const send = submitWith(run, confirm);
+  useEffect(() => {
+    if (state.ok || state.error) setAnswers((n) => n + 1);
+  }, [state]);
   useEffect(() => {
     if (!state.ok) return;
     if (reset) ref.current?.reset();
@@ -101,15 +108,26 @@ export function ActionForm({
       ref={ref}
       action={run}
       className={className ?? "adm-form"}
-      onSubmit={(e) => {
-        tries.current += 1;
-        send(e);
+      onSubmit={async (e) => {
+        if (!turnstile) return send(e);
+        e.preventDefault();
+        if (checking || pending) return;
+        const form = e.currentTarget;
+        if (confirm && !window.confirm(confirm)) return;
+        // read through turnstileToken: it waits for a check still running,
+        // and marks the token as sent, so the next answer replaces it
+        setChecking(true);
+        const ts = await turnstileToken(form);
+        setChecking(false);
+        const data = new FormData(form);
+        if (ts !== undefined) data.set("turnstile", ts);
+        startTransition(() => run(data));
       }}
     >
       {children}
-      {turnstile ? <Turnstile action={turnstile} reset={tries.current} /> : null}
+      {turnstile ? <Turnstile action={turnstile} reset={answers} /> : null}
       <div className="adm-form__end">
-        <Submit danger={danger} pending={pending}>
+        <Submit danger={danger} pending={pending || checking}>
           {submit}
         </Submit>
         {state.error ? (

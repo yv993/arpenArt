@@ -75,9 +75,11 @@ export default async function Team() {
                   <td data-label="Last sign in">{when(a.last_login_at)}</td>
                   <td data-label="">
                     <div className="adm-row">
-                      <ActionForm action={resetAdmin} submit="New setup link" className="adm-form adm-form--inline">
-                        <input type="hidden" name="id" value={a.id} />
-                      </ActionForm>
+                      {a.disabled_at ? null : (
+                        <ActionForm action={resetAdmin} submit="New setup link" className="adm-form adm-form--inline">
+                          <input type="hidden" name="id" value={a.id} />
+                        </ActionForm>
+                      )}
                       {a.id === me.id ? null : (
                         <ActionForm
                           action={setDisabled}

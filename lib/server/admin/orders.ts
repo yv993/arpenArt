@@ -64,8 +64,14 @@ export async function listOrders(
   };
 }
 
+/** The order's last change, to the microsecond, as text: a form sends back
+ *  the version it showed, and a save is refused when the order has changed
+ *  since (someone else saved first). */
+export const VERSION = "(extract(epoch FROM updated_at) * 1000000)::bigint::text";
+
 export type OrderDetail = {
   id: number;
+  version: string;
   ref: string;
   created_at: Date;
   updated_at: Date;
@@ -132,7 +138,7 @@ export async function getOrder(
   ref: string,
 ): Promise<{ order: OrderDetail; lines: LineRow[]; events: EventRow[]; notifications: NotificationRow[] } | null> {
   if (!/^[A-Z0-9-]{1,40}$/i.test(ref)) return null;
-  const o = await c.query<OrderDetail>("SELECT * FROM orders WHERE ref = $1", [ref]);
+  const o = await c.query<OrderDetail>(`SELECT *, ${VERSION} AS version FROM orders WHERE ref = $1`, [ref]);
   const order = o.rows[0];
   if (!order) return null;
   const lines = await c.query<LineRow>(
