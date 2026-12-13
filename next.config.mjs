@@ -285,6 +285,18 @@ const nextConfig = {
             : []),
         ],
       },
+      // THE ADMIN PANEL: never in a search engine, never in any cache (its
+      // pages hold buyers' details), and no address of it in the Referer a
+      // buyer's link or picture would otherwise receive. `:path*` so the bare
+      // /admin is covered too.
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
     ];
   },
 };

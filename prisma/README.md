@@ -91,6 +91,11 @@ customers ──< orders ──< order_lines ──< stock_movements (optional)
     └──< contact_messages ──< notifications
 
 towns ──< stockists          on their own: delivery_options, catalogue_changes, used_links
+
+admins ──< admin_sessions
+   ├──< admin_recovery_codes
+   ├──< admin_events
+   └──< admin_invites (who made it)
 ```
 
 `──<` means "one has many". Prisma keeps its own history in `_prisma_migrations`.
@@ -112,6 +117,11 @@ towns ──< stockists          on their own: delivery_options, catalogue_chang
 | `delivery_options` | one way to receive an order |
 | `towns`, `stockists` | a town, and a shop there that sells Arpine's work |
 | `used_links` | a sign-in link that was used, so it works only once |
+| `admins` | one person who can sign in to `/admin`: owner or helper, a password hash, the encrypted authenticator key |
+| `admin_sessions` | one signed-in browser (only the cookie's SHA-256) |
+| `admin_invites` | a one-time setup or reset link (only its SHA-256) |
+| `admin_recovery_codes` | one recovery code for a lost phone (only its SHA-256) |
+| `admin_events` | one sign-in, failed sign-in, lock or team change |
 
 The view **`sellable_variants`** gives each variant's final price and availability (`on_sale`,
 `sold_out`, `soon` or `hidden`).
@@ -193,6 +203,11 @@ one `order_events` row (`created`, actor `site`) per order, and `contact_message
 `variant_id` follows *Matching a cart line* above. It does not use the Prisma client: that client is
 not yet proven inside a Cloudflare Worker, and `pg` is. **A change to these tables must be matched in
 that file's SQL.**
+
+The admin panel (`docs/ADMIN.md`, code in `lib/server/admin/` and `app/admin/`) also uses `pg`. It
+reads every table above. It changes `orders` (status, totals, payment, tracking, note,
+anonymising) and `contact_messages` (status, anonymising). It adds `order_events` with the admin's
+name as actor. It writes the `admin_*` tables.
 
 Still to do:
 
