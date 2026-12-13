@@ -87,7 +87,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1280, 1600],
-    front: "/products/postcards-01-front.png",
+    front: "/products/postcards-01-front.webp",
   },
   // 1 — on the white podium, very slight keystone. The card's right side is
   // bordered by its own cast shadow: the quad stops short of it deliberately.
@@ -116,7 +116,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1280, 1600],
-    front: "/products/postcards-03-front.png",
+    front: "/products/postcards-03-front.webp",
   },
   // 3 — lying flat and rotated, scattered petals. Real perspective.
   {
@@ -189,7 +189,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1600, 1067],
-    front: "/products/postcards-07-front.png",
+    front: "/products/postcards-07-front.webp",
   },
   // 7 — angled on the blue ground beside the envelope. THE CARD LIES
   // LANDSCAPE here and the illustrations are portrait, so this is one of the
@@ -218,7 +218,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1600, 1275],
-    front: "/products/postcards-08-front.png",
+    front: "/products/postcards-08-front.webp",
   },
   // 8 — tucked into the dungaree pocket: the pocket lip and the denim in
   // front of it are cut out, and the hidden corners are extrapolated from the
@@ -237,7 +237,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1600, 1067],
-    front: "/products/postcards-09-front.png",
+    front: "/products/postcards-09-front.webp",
   },
   // 9 — the painting scene; the brush and paint pot cross the card, and a
   // second card lies behind it to the right. That one's bottom-left corner is
@@ -260,7 +260,7 @@ const CARD_SHOTS: CardShot[] = [
       ],
     ],
     photo: [1600, 1067],
-    front: "/products/postcards-10-front.png",
+    front: "/products/postcards-10-front.webp",
   },
   // 10 — the pair: an addressed card back and, over it, a card lying
   // LANDSCAPE. The back carries no illustration, so there is one print here.

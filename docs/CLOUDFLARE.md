@@ -44,6 +44,13 @@ in a film. R2 can send parts, so `cloudflare/worker.ts` answers every request fo
 - **Nothing is ever deleted from R2.** Old versions stay, so a rollback (section 6) still finds
   its files. R2 costs nothing at this size (125 MB of the free 10 GB).
 
+**The edge cache:** each Cloudflare data centre keeps its own copy of a file once a visitor
+near it has asked for it, read once from R2 in the background. Later requests there, for whole
+files, parts (206) or "not modified" (304), are answered from that copy without reading R2:
+faster, and fewer paid R2 reads. Because a file's name in R2 carries its fingerprint, a copy is
+never out of date and never needs purging. A copy that is not there yet, or was evicted, simply
+means R2 answers, as before. The visitor's own browser cache time is unchanged (one day).
+
 **Adding or changing a picture or film:**
 
 1. Put the file in its folder in `public/`. A new folder also needs a line `"/<folder>/*"` in
@@ -173,8 +180,7 @@ page names the host the build is for. Still to do:
 2. Set `NEXT_PUBLIC_SITE_URL` to `https://www.arpenart.com` (A and B) and build again, when the
    site may be found by search engines. It opens robots.txt and the sitemap.
 3. Turn off the `workers.dev` address (`"workers_dev": false` in `wrangler.jsonc`).
-4. Add Cloudflare's edge cache for the pictures.
-5. Switch Vercel off.
+4. Switch Vercel off.
 
 ## 8. Commands
 
