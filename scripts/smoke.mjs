@@ -301,7 +301,7 @@ for (const p of ["/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/openg
 get("/api/health", 200, (res, text) => {
   const body = json(text);
   if (!body || typeof body !== "object" || Array.isArray(body)) return "not a JSON object";
-  const want = ["ok", "orders", "buyerCopy", "contact", "signIn", "turnstile", "database"];
+  const want = ["ok", "orders", "buyerCopy", "contact", "signIn", "turnstile", "database", "admin"];
   const missing = want.filter((k) => !(k in body));
   // booleans ONLY — this endpoint must never echo an address or a key
   const notBool = Object.keys(body).filter((k) => typeof body[k] !== "boolean");
@@ -314,6 +314,22 @@ get("/api/auth/me", 200, (res, text) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "not a JSON object";
   return noStore(res);
 });
+// THE ADMIN PANEL from the outside (docs/ADMIN.md): with no session cookie
+// every page goes to the sign-in page, the CSV is not there, and the sign-in
+// page is kept out of search engines and caches. True whether the panel is
+// set up or not, so CI checks it with no database.
+const noIndex = (res) => {
+  const bad = [];
+  if (!(res.headers.get("x-robots-tag") || "").includes("noindex")) bad.push("no X-Robots-Tag noindex");
+  const n = noStore(res);
+  if (n) bad.push(n);
+  return bad.join("; ") || null;
+};
+get("/admin", 307, lands("/admin/login"), "admin");
+get("/admin/orders", 307, lands("/admin/login"), "admin");
+get("/admin/orders/csv?from=2026-01-01&to=2026-12-31", 404, undefined, "admin");
+get("/admin/login", 200, noIndex, "admin");
+get("/robots.txt", 200, (res, text) => (/Disallow: \/admin/.test(text) ? null : "robots.txt does not disallow /admin"), "admin");
 // what must NOT exist
 get(`/smoke-no-such-page-${Date.now().toString(36)}`, 404);
 get("/shop/no-such-line", 404);

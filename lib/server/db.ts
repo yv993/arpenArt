@@ -25,7 +25,7 @@ const onWorkers = typeof navigator !== "undefined" && navigator.userAgent === "C
 
 type HyperdriveEnv = { HYPERDRIVE?: { connectionString?: string } };
 
-async function address(): Promise<string | undefined> {
+export async function address(): Promise<string | undefined> {
   if (onWorkers) {
     try {
       const { getCloudflareContext } = await import("@opennextjs/cloudflare");
@@ -55,7 +55,7 @@ const codeOf = (e: unknown) => {
 /** Runs `work` in one transaction on a fresh connection (Hyperdrive wants one
  *  per request), within SAVE_MS. Resolves to the work's result, or to an
  *  error code. */
-async function inTransaction<T>(work: (c: Client) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; code: string }> {
+export async function inTransaction<T>(work: (c: Client) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; code: string }> {
   const url = await address();
   if (!url) return { ok: false, code: "off" };
   const client = new Client({ connectionString: url, connectionTimeoutMillis: 5_000, statement_timeout: 5_000 });

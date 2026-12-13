@@ -23,7 +23,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:check": "tsx prisma/seed.ts --check",
     "db:studio": "prisma studio",
-    "db:typecheck": "tsc --noEmit -p prisma/tsconfig.json"
+    "db:typecheck": "tsc --noEmit -p prisma/tsconfig.json",
+    "admin:test": "tsx --test tests/admin.test.ts",
+    "admin:invite": "tsx scripts/admin-invite.mts"
   },
   "engines": {
     "node": "22.x"
@@ -36,6 +38,7 @@
     "maplibre-gl": "^5.24.0",
     "next": "15.5.29",
     "pg": "8.23.1",
+    "qrcode-generator": "2.0.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "three": "0.171.0"

@@ -73,6 +73,7 @@ values are read at build (pages, `NEXT_PUBLIC_*`) as well as at run time (API ro
 | `CONTACT_WEBHOOK_URL` | **yes** | Optional HTTPS endpoint that receives each contact message as JSON. |
 | `WEBHOOK_SECRET` | **yes** | When set, outgoing webhooks carry `X-ArpenArt-Signature: sha256=<hex HMAC-SHA256 of the exact raw body>`. |
 | `AUTH_SECRET` | **yes** | At least 16 random characters; signs sign-in links and the `ap_session` cookie. |
+| `ADMIN_SECRET` | **yes** | At least 32 random characters. Turns on the admin panel at `/admin` (together with a database) and encrypts each admin's authenticator key. Read only while the site runs, not at build. Changing it makes every admin set up their authenticator again. See `docs/ADMIN.md`. |
 | `NEXT_PUBLIC_SIGNIN` | — | **Computed, never set by hand**: `next.config.mjs` sets it at build to `"1"` only when `AUTH_SECRET` has ≥ 16 characters **and** `RESEND_API_KEY` is set **and** the sender is verified; otherwise `"0"`. Server and client both read it; the nav's account icon renders only when it is `"1"` (`/account` stays reachable and says sign-in is off). |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key: the widget renders on the order, contact and sign-in forms only when set. |
 | `TURNSTILE_SECRET_KEY` | **yes** | The server enforces the Turnstile check only when this **and** the site key are set (with the secret alone no widget renders, so nothing is enforced). Set both keys or neither. Both are also needed for the buyer's copy of an order (see *Delivery semantics*). |
@@ -105,7 +106,7 @@ added, is left out of the cart's total, and makes `/api/order` refuse the order 
 buyer removes it; `docs/OWNER-HANDBOOK.md` §5 says how to mark and unmark one.
 
 **Checking the setup without sending an order:** `GET /api/health` answers
-`{ ok, orders, buyerCopy, contact, signIn, turnstile }` — booleans only, never a value. See
+`{ ok, orders, buyerCopy, contact, signIn, turnstile, database, admin }` — booleans only, never a value. See
 `docs/LAUNCH-CHECKLIST.md` for what each one needs.
 
 ## Docs
@@ -118,6 +119,8 @@ buyer removes it; `docs/OWNER-HANDBOOK.md` §5 says how to mark and unmark one.
 - `docs/CLOUDFLARE.md` — the move to Cloudflare: where the files are (R2), how to deploy, how a
   change is merged, and where each setting and secret goes.
 - `prisma/README.md` — the database: its tables, its commands, and how to change it safely.
+- `docs/ADMIN.md` — the admin panel (`/admin`): the first owner, inviting helpers, a lost phone or
+  password, and how its sign-in is protected.
 
 ## Notable engineering
 

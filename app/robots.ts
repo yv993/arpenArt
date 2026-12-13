@@ -10,13 +10,13 @@ export default function robots(): MetadataRoute.Robots {
   if (!indexable) {
     return {
       rules: [
-        { userAgent: "LinkedInBot", allow: "/", disallow: ["/api/", "/cart", "/account"] },
+        { userAgent: "LinkedInBot", allow: "/", disallow: ["/api/", "/cart", "/account", "/admin"] },
         { userAgent: "*", disallow: "/" },
       ],
     };
   }
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/cart", "/account"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/cart", "/account", "/admin"] }],
     sitemap: origin + "/sitemap.xml",
   };
 }

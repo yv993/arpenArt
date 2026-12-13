@@ -52,6 +52,9 @@ jobs:
 
       - run: npm run typecheck
 
+      # the admin panel's crypto (RFC 6238 test values) and order status rules
+      - run: npm run admin:test
+
       # Next's own build cache, keyed on the lockfile and the source, so a
       # rebuild only recompiles what changed
       - uses: actions/cache@v4
