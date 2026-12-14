@@ -123,12 +123,18 @@ const LANE_PAD = 24;
 const LANE_MIN = 110;
 const LANE_MAX = 170;
 const PATH: Key[] = [
-  { p: 0.0, x: 0, y: 0, s: 1, o: 1, home: true }, // start: over the hills, right of her
+  // NOT IN THE HERO ANY MORE (client, change 6.pdf p1, 2026-12-14): her new
+  // film and her new hero have no sun, and its home place now lies on her
+  // «Armenia». The first three keys are kept with o: 0, so the sun first
+  // shows as it comes down behind the rising cloud and arrives with the
+  // puzzle section, where her p2–p4 pages still draw it. Put o back to 1
+  // on these three to bring the hero sun back.
+  { p: 0.0, x: 0, y: 0, s: 1, o: 0, home: true }, // start: over the hills, right of her
   // IT LIFTS FIRST, straight up (~150px of scroll), to 0.22 of the screen —
   // with the disc's radius at ~0.15 of the viewport height that keeps the
   // whole disc under the nav bar (76px) — and only then drifts on
-  { p: 0.03, x: 0, y: 0.22, s: 1, o: 1, hx: true, home: true },
-  { p: 0.08, x: 0.82, y: 0.3, s: 0.96, o: 1 }, // → a little right and down
+  { p: 0.03, x: 0, y: 0.22, s: 1, o: 0, hx: true, home: true },
+  { p: 0.08, x: 0.82, y: 0.3, s: 0.96, o: 0 }, // → a little right and down
   // THE CLOUD LEG, REDRAWN (client, change 4.pdf p1, 2026-10-12: the sun
   // should show in the series section too). It used to drop to (0.84, 0.66)
   // at 0.15 and set behind the rising curtain, crossing the frame to

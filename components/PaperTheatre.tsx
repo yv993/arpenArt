@@ -193,7 +193,15 @@ export default function PaperTheatre({ art, pick = false }: { art: TheatrePic; /
   }, [art.id]);
 
   return (
-    <section className="ap-pt" aria-labelledby="ap-pt-title" ref={root}>
+    // FLAT, NO LAYERS (client, change 6.pdf p13, 2026-12-14: «…նկարը մի հատ
+    // զուտ… պետք չի սենց շերտերով անել, թեչե կմտածեն, որ բացիկները, տենց 3դ
+    // են սարքած ու վաճառվում» — just the one picture; no layers, or people
+    // will think the postcards are made and sold in 3D). `data-off` is this
+    // component's own switch to its plain layer — the script never builds the
+    // sheets and depth.css never pins the track — and `ap-pt--flat` puts her
+    // words UNDER the picture (change6.css). Remove both to bring the layered
+    // version back.
+    <section className="ap-pt ap-pt--flat" data-off="" aria-labelledby="ap-pt-title" ref={root}>
       <div className="ap-pt__track">
         <div className="ap-pt__pin">
           <div className="ap-pt__stage">

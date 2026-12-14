@@ -707,7 +707,11 @@ export default function Puzzle({
       // their end points over (review: a resize mid-flight left 4 pieces off
       // screen, one mid-snap left a placed piece 0.6 cell off its cell)
       if (prev) gsap.getTweensOf(ps.current).forEach((t) => t.progress(1));
-      const next = layout(W, H, set, no.rects);
+      // the home section's game (the room with no-go boxes) centres its
+      // board on the PAGE, not on its room, which stops short of the sun's
+      // lane (change 6.pdf p2) — Cloud.tsx lays its still the same way
+      const mid = no.rects.length ? document.documentElement.clientWidth / 2 - el.getBoundingClientRect().left : W / 2;
+      const next = layout(W, H, set, no.rects, mid);
       // A SMALL ROOM GETS FEWER, BIGGER PIECES (review, 2026-10-30): on a
       // 360×640 phone the 4×5 cut came out 38×43 px — under the 44 px a
       // fingertip needs, where his No. 05 stays at 46. Before the game

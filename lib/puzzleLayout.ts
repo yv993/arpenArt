@@ -45,7 +45,7 @@ export type Lay = { W: number; H: number; c: number; s: number; cw: number; ch: 
  *  NO-GO BOXES (change 5.pdf p1, 2026-11-04): played in place, the cloud's
  *  title stays up in the room's corner, and a place whose piece (its tabs
  *  and its drift included) would reach into `no` is not a place. */
-export function gen(W: number, H: number, c: number, bx: number, by: number, bw: number, bh: number, sp = 1, no: Rect[] = []) {
+export function gen(W: number, H: number, c: number, bx: number, by: number, bw: number, bh: number, sp = 1, no: Rect[] = [], sides = false) {
   const m = (0.8 + REACH) * c;
   const avoid = (0.86 + REACH) * c;
   const fx = 1.18 * sp;
@@ -65,10 +65,18 @@ export function gen(W: number, H: number, c: number, bx: number, by: number, bw:
       }
     return true;
   };
-  const left = band(m, bx - avoid, m, H - m);
+  // with `sides`, the left columns mirror the right ones about the board, so
+  // the two sides hold the same pieces (her p2) even where the room runs
+  // further to the left than to the right
+  const left = band(sides ? Math.max(m, bx - (W - m - (bx + bw))) : m, bx - avoid, m, H - m);
   const right = band(bx + bw + avoid, W - m, m, H - m);
   // rows above and below stop a column short of a side band (no piece on
   // a corner piece); with no band on a side they run to the room's edge
+  // `sides` (client, change 6.pdf p2, 2026-12-14): the home section's game
+  // keeps its pieces in the columns either side of the board, nothing above
+  // or below it — her page: the title centred on top, the board in the
+  // middle, «Start Puzzle» under it, the pieces to its left and right
+  if (sides && left && right) return out;
   const ax0 = left ? bx - avoid + fx * c : m;
   const ax1 = right ? bx + bw + avoid - fx * c : W - m;
   band(ax0, ax1, m, by - avoid);
@@ -82,7 +90,11 @@ export function gen(W: number, H: number, c: number, bx: number, by: number, bw:
  *  `c` is the LARGER side of a cell in CSS px (margins and reach are counted
  *  in it); a cut picture's cells may be a little taller than wide, so the
  *  board is cols × cw by rows × ch. */
-export function layout(W: number, H: number, set: PuzzleSet, no: Rect[] = []): Lay {
+/** `mid` (change 6.pdf p2, 2026-12-14): the x, in room px, a centred board
+ *  centres on — the PAGE's centre for the home section, whose room stops
+ *  16vw short of the right edge for the sun's lane; the room's own centre
+ *  when left out. */
+export function layout(W: number, H: number, set: PuzzleSet, no: Rect[] = [], mid = W / 2): Lay {
   const { cols, rows } = set;
   const N = set.pieces.length;
   const big = Math.max(set.cw, set.ch);
@@ -119,10 +131,13 @@ export function layout(W: number, H: number, set: PuzzleSet, no: Rect[] = []): L
       const s = c / big;
       const bw = cols * set.cw * s;
       const bh = rows * set.ch * s;
-      const bx = kind === "side" ? Math.max(12, W * 0.04) : (W - bw) / 2;
+      const bx =
+        kind === "side" ? Math.max(12, W * 0.04) : kind === "centre" ? Math.max(0, Math.min(W - bw, mid - bw / 2)) : (W - bw) / 2;
       const by = kind === "top" ? under(bx, bw) : (H - bh) / 2;
       if (by + bh > H || hits(bx, by, bw, bh)) continue;
-      const slots = gen(W, H, c, bx, by, bw, bh, 1, no);
+      // the home section's room is the one with no-go boxes (its title):
+      // there a centred board takes its pieces in side columns only (gen)
+      const slots = gen(W, H, c, bx, by, bw, bh, 1, no, kind === "centre" && no.length > 0);
       if (slots.length >= need) return { W, H, c, s, cw: set.cw * s, ch: set.ch * s, bx, by, slots, kind };
     }
   }

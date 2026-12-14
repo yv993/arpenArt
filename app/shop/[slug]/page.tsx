@@ -424,6 +424,34 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             </div>
           </div>
         </>
+      ) : cat.slug === "hoodies" || cat.slug === "puzzles" ? (
+        /* T-SHIRTS AND PUZZLES (client, change 6.pdf p14, 2026-12-14: «նոր էջ
+           ունենք, մայկաներ» and «փազլներ … 80 հատանոց են», each with her Drive
+           folder). The totes' gallery and scaffolding, in their own words
+           (content.ts tshirtWords / puzzleWords): each card opens its
+           window, and the window is where it is bought. No price of hers
+           yet on either line — both read «Price confirmed by Arpine». */
+        <>
+          <div className="ap-tg__top">
+            <nav className="ap-crumb" aria-label="Breadcrumb">
+              <Link href="/shop">Shop</Link>
+              <span aria-hidden>/</span>
+              <span aria-current="page">{cat.name}</span>
+            </nav>
+          </div>
+
+          <ToteGallery
+            shots={(products as unknown as Record<string, ToteShot[]>)[cat.slug === "hoodies" ? "tshirts" : "puzzles"] ?? []}
+            slug={cat.slug}
+            price={cat.from}
+            heading="h1"
+            line={cat.slug === "hoodies" ? "tshirts" : "puzzles"}
+          />
+
+          <div className="ap-tg__foot">
+            <OrderingSteps />
+          </div>
+        </>
       ) : cat.slug === "totes" ? (
         /* THE TOTES ARE FOUR FIXED BAGS NOW, AND THE GALLERY IS THE PAGE
            (client, change 3.pdf p5, 2026-10-01, circling the whole buy panel
@@ -466,7 +494,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           ordering steps, never between a buyer and the offer. Only where the
           picture is one this line sells, and only with her words about it. */}
       {cat.slug === "postcards" && theatreArt && <PaperTheatre art={theatreArt} pick />}
-      {book && shots.length >= 7 && (
+      {/* THE TOTES' LOOKBOOK IS OFF the page (client, change 6.pdf p23,
+          2026-12-14, under «THE WHOLE SERIES, OVER ONE SHOULDER» and its
+          photo band: «էս տակի հատվածները էս էջի պետք չեն» — these lower
+          parts are not needed on this page). The totes are the only line
+          with a lookbook, so the data stays in content.ts for later. */}
+      {book && cat.slug !== "totes" && shots.length >= 7 && (
         <Lookbook
           shots={shots}
           title={book.title}

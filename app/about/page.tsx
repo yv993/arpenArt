@@ -30,6 +30,7 @@ const withinPic = (id: string): WithinPic | undefined => {
   const a = (artworks as { id: string; src: string; w: number; h: number; text?: string }[]).find((x) => x.id === id);
   return a && a.text ? { id: a.id, src: a.src, w: a.w, h: a.h, text: a.text } : undefined;
 };
+const SHOW_WITHIN = false as boolean;
 const outer = withinPic(pictureWithin.outer);
 const inner = withinPic(pictureWithin.inner);
 
@@ -38,8 +39,12 @@ export default function Page() {
     <>
       <Chrome />
       <AboutView shot={shot} />
-      {/* her café picture holds her train picture: see PictureWithin.tsx */}
-      {outer && inner && <PictureWithin outer={outer} inner={inner} />}
+      {/* «A picture inside a picture» is OFF /about (client, change 6.pdf
+          p27, 2026-12-14: «սա ընկել է about բաժին, հանենք էստեղից, բայց միտքը
+          հավեսա» — it landed in About, take it out of here, but the idea is
+          nice). The piece is kept whole for another page: set SHOW_WITHIN to
+          true, or move this line there. */}
+      {SHOW_WITHIN && outer && inner && <PictureWithin outer={outer} inner={inner} />}
       {/* The artist, stated once more for machines — nothing invented: the
           locality is the footer's own line («Yerevan, Armenia») and the
           photograph's alt; `sameAs` is her akneye.com artist page, which

@@ -858,7 +858,7 @@ export default function CategoryView({
             </div>
           )}
 
-          {cat.variants && cat.status === "open" && (
+          {cat.variants && cat.variants.ask !== false && cat.status === "open" && (
             <div className="ap-var" role="group" aria-labelledby="ap-var-lab">
               <p className="ap-pick__lab" id="ap-var-lab">
                 {cat.variants.label}
@@ -927,7 +927,7 @@ export default function CategoryView({
           />
           <p className="ap-cv__barNo">
             No. {chosenArt.id}
-            {variant && <small>{variant}</small>}
+            {variant && cat.variants?.ask !== false && <small>{variant}</small>}
           </p>
           <button type="button" className="ap-btn" onClick={() => onAdd(barImg.current)} disabled={sold} data-sold={sold || undefined}>
             {sold ? "Sold out" : added ? "Added ✓" : "Add to cart"}

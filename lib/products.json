@@ -2246,5 +2246,429 @@
    "alpha": true,
    "avg": "#6d3c33"
   }
+ ],
+ "tshirts": [
+  {
+   "id": "01",
+   "src": "/products/tshirt-01.webp",
+   "thumb": "/products/tshirt-01-sm.webp",
+   "worn": "/products/tshirt-01-worn.webp",
+   "wornThumb": "/products/tshirt-01-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-01.jpg",
+    "worn": "5 PSD.jpg"
+   }
+  },
+  {
+   "id": "02",
+   "src": "/products/tshirt-02.webp",
+   "thumb": "/products/tshirt-02-sm.webp",
+   "worn": "/products/tshirt-02-worn.webp",
+   "wornThumb": "/products/tshirt-02-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f1f0",
+   "her": {
+    "flat": "t-shirt-white-02.jpg",
+    "worn": "6 PSD.jpg"
+   }
+  },
+  {
+   "id": "03",
+   "src": "/products/tshirt-03.webp",
+   "thumb": "/products/tshirt-03-sm.webp",
+   "worn": "/products/tshirt-03-worn.webp",
+   "wornThumb": "/products/tshirt-03-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-03.jpg",
+    "worn": "7 PSD.jpg"
+   }
+  },
+  {
+   "id": "04",
+   "src": "/products/tshirt-04.webp",
+   "thumb": "/products/tshirt-04-sm.webp",
+   "worn": "/products/tshirt-04-worn.webp",
+   "wornThumb": "/products/tshirt-04-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f3f2",
+   "her": {
+    "flat": "t-shirt-white-04.jpg",
+    "worn": "8 PSD.jpg"
+   }
+  },
+  {
+   "id": "05",
+   "src": "/products/tshirt-05.webp",
+   "thumb": "/products/tshirt-05-sm.webp",
+   "worn": "/products/tshirt-05-worn.webp",
+   "wornThumb": "/products/tshirt-05-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f2f2",
+   "her": {
+    "flat": "t-shirt-white-05.jpg",
+    "worn": "9 PSD.jpg"
+   }
+  },
+  {
+   "id": "06",
+   "src": "/products/tshirt-06.webp",
+   "thumb": "/products/tshirt-06-sm.webp",
+   "worn": "/products/tshirt-06-worn.webp",
+   "wornThumb": "/products/tshirt-06-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f2f2",
+   "her": {
+    "flat": "t-shirt-white-06.jpg",
+    "worn": "10 PSD.jpg"
+   }
+  },
+  {
+   "id": "07",
+   "src": "/products/tshirt-07.webp",
+   "thumb": "/products/tshirt-07-sm.webp",
+   "worn": "/products/tshirt-07-worn.webp",
+   "wornThumb": "/products/tshirt-07-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f3f3f2",
+   "her": {
+    "flat": "t-shirt-white-07.jpg",
+    "worn": "11 PSD.jpg"
+   }
+  },
+  {
+   "id": "08",
+   "src": "/products/tshirt-08.webp",
+   "thumb": "/products/tshirt-08-sm.webp",
+   "worn": "/products/tshirt-08-worn.webp",
+   "wornThumb": "/products/tshirt-08-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f1f1",
+   "her": {
+    "flat": "t-shirt-white-08.jpg",
+    "worn": "12 JPG.jpg"
+   }
+  },
+  {
+   "id": "09",
+   "src": "/products/tshirt-09.webp",
+   "thumb": "/products/tshirt-09-sm.webp",
+   "worn": "/products/tshirt-09-worn.webp",
+   "wornThumb": "/products/tshirt-09-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-09.jpg",
+    "worn": "13 PSD.jpg"
+   }
+  },
+  {
+   "id": "10",
+   "src": "/products/tshirt-10.webp",
+   "thumb": "/products/tshirt-10-sm.webp",
+   "worn": "/products/tshirt-10-worn.webp",
+   "wornThumb": "/products/tshirt-10-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f1f1",
+   "her": {
+    "flat": "t-shirt-white-10.jpg",
+    "worn": "14 PSD.jpg"
+   }
+  },
+  {
+   "id": "11",
+   "src": "/products/tshirt-11.webp",
+   "thumb": "/products/tshirt-11-sm.webp",
+   "worn": "/products/tshirt-11-worn.webp",
+   "wornThumb": "/products/tshirt-11-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-11.jpg",
+    "worn": "15 PSD.jpg"
+   }
+  },
+  {
+   "id": "12",
+   "src": "/products/tshirt-12.webp",
+   "thumb": "/products/tshirt-12-sm.webp",
+   "worn": "/products/tshirt-12-worn.webp",
+   "wornThumb": "/products/tshirt-12-worn-sm.webp",
+   "w": 1100,
+   "h": 1460,
+   "alpha": false,
+   "avg": "#f2f2f2",
+   "her": {
+    "flat": "t-shirt-white-12.jpg",
+    "worn": "16 PSD.jpg"
+   }
+  },
+  {
+   "id": "13",
+   "src": "/products/tshirt-13.webp",
+   "thumb": "/products/tshirt-13-sm.webp",
+   "worn": "/products/tshirt-13-worn.webp",
+   "wornThumb": "/products/tshirt-13-worn-sm.webp",
+   "w": 1100,
+   "h": 1460,
+   "alpha": false,
+   "avg": "#f0f0f1",
+   "her": {
+    "flat": "t-shirt-white-13.jpg",
+    "worn": "17 PSD.jpg"
+   }
+  },
+  {
+   "id": "14",
+   "src": "/products/tshirt-14.webp",
+   "thumb": "/products/tshirt-14-sm.webp",
+   "worn": "/products/tshirt-14-worn.webp",
+   "wornThumb": "/products/tshirt-14-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-14.jpg",
+    "worn": "18 PSD.jpg"
+   }
+  },
+  {
+   "id": "15",
+   "src": "/products/tshirt-15.webp",
+   "thumb": "/products/tshirt-15-sm.webp",
+   "worn": "/products/tshirt-15-worn.webp",
+   "wornThumb": "/products/tshirt-15-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f2f2",
+   "her": {
+    "flat": "t-shirt-white-15.jpg",
+    "worn": "19 PSD.jpg"
+   }
+  },
+  {
+   "id": "16",
+   "src": "/products/tshirt-16.webp",
+   "thumb": "/products/tshirt-16-sm.webp",
+   "worn": "/products/tshirt-16-worn.webp",
+   "wornThumb": "/products/tshirt-16-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f0",
+   "her": {
+    "flat": "t-shirt-white-16.jpg",
+    "worn": "20 PSD.jpg"
+   }
+  },
+  {
+   "id": "17",
+   "src": "/products/tshirt-17.webp",
+   "thumb": "/products/tshirt-17-sm.webp",
+   "worn": "/products/tshirt-17-worn.webp",
+   "wornThumb": "/products/tshirt-17-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f0f1f1",
+   "her": {
+    "flat": "t-shirt-white-17.jpg",
+    "worn": "22 PSD.jpg"
+   }
+  },
+  {
+   "id": "18",
+   "src": "/products/tshirt-18.webp",
+   "thumb": "/products/tshirt-18-sm.webp",
+   "worn": "/products/tshirt-18-worn.webp",
+   "wornThumb": "/products/tshirt-18-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-18.jpg",
+    "worn": "23 PSD.jpg"
+   }
+  },
+  {
+   "id": "19",
+   "src": "/products/tshirt-19.webp",
+   "thumb": "/products/tshirt-19-sm.webp",
+   "worn": "/products/tshirt-19-worn.webp",
+   "wornThumb": "/products/tshirt-19-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f0",
+   "her": {
+    "flat": "t-shirt-white-19.jpg",
+    "worn": "24 PSD.jpg"
+   }
+  },
+  {
+   "id": "20",
+   "src": "/products/tshirt-20.webp",
+   "thumb": "/products/tshirt-20-sm.webp",
+   "worn": "/products/tshirt-20-worn.webp",
+   "wornThumb": "/products/tshirt-20-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f2f1",
+   "her": {
+    "flat": "t-shirt-white-20.jpg",
+    "worn": "25 PSD.jpg"
+   }
+  },
+  {
+   "id": "21",
+   "src": "/products/tshirt-21.webp",
+   "thumb": "/products/tshirt-21-sm.webp",
+   "worn": "/products/tshirt-21-worn.webp",
+   "wornThumb": "/products/tshirt-21-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-21.jpg",
+    "worn": "1 PSD.jpg"
+   }
+  },
+  {
+   "id": "22",
+   "src": "/products/tshirt-22.webp",
+   "thumb": "/products/tshirt-22-sm.webp",
+   "worn": "/products/tshirt-22-worn.webp",
+   "wornThumb": "/products/tshirt-22-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f2f2f1",
+   "her": {
+    "flat": "t-shirt-white-22.jpg",
+    "worn": "2 PSD.jpg"
+   }
+  },
+  {
+   "id": "23",
+   "src": "/products/tshirt-23.webp",
+   "thumb": "/products/tshirt-23-sm.webp",
+   "worn": "/products/tshirt-23-worn.webp",
+   "wornThumb": "/products/tshirt-23-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-23.jpg",
+    "worn": "3 PSD.jpg"
+   }
+  },
+  {
+   "id": "24",
+   "src": "/products/tshirt-24.webp",
+   "thumb": "/products/tshirt-24-sm.webp",
+   "worn": "/products/tshirt-24-worn.webp",
+   "wornThumb": "/products/tshirt-24-worn-sm.webp",
+   "w": 1100,
+   "h": 1459,
+   "alpha": false,
+   "avg": "#f1f1f1",
+   "her": {
+    "flat": "t-shirt-white-24.jpg",
+    "worn": "4 PSD.jpg"
+   }
+  }
+ ],
+ "puzzles": [
+  {
+   "id": "01",
+   "src": "/products/puzzle-01.webp",
+   "thumb": "/products/puzzle-01-sm.webp",
+   "w": 1100,
+   "h": 1556,
+   "alpha": false,
+   "avg": "#5e7e8a",
+   "her": "A6, 350g Postcard x 10-77.jpg"
+  },
+  {
+   "id": "02",
+   "src": "/products/puzzle-02.webp",
+   "thumb": "/products/puzzle-02-sm.webp",
+   "w": 1080,
+   "h": 1920,
+   "alpha": false,
+   "avg": "#979589",
+   "her": "IMG_3094.JPG"
+  },
+  {
+   "id": "03",
+   "src": "/products/puzzle-03.webp",
+   "thumb": "/products/puzzle-03-sm.webp",
+   "w": 1100,
+   "h": 1555,
+   "alpha": false,
+   "avg": "#576567",
+   "her": "Untitled-1-02.png"
+  },
+  {
+   "id": "04",
+   "src": "/products/puzzle-04.webp",
+   "thumb": "/products/puzzle-04-sm.webp",
+   "w": 1100,
+   "h": 1556,
+   "alpha": false,
+   "avg": "#82857a",
+   "her": "Untitled-1-03.png"
+  },
+  {
+   "id": "05",
+   "src": "/products/puzzle-05.webp",
+   "thumb": "/products/puzzle-05-sm.webp",
+   "w": 1100,
+   "h": 1555,
+   "alpha": false,
+   "avg": "#8698a8",
+   "her": "Untitled-1-04.png"
+  },
+  {
+   "id": "06",
+   "src": "/products/puzzle-06.webp",
+   "thumb": "/products/puzzle-06-sm.webp",
+   "w": 1100,
+   "h": 1555,
+   "alpha": false,
+   "avg": "#a07d62",
+   "her": "Untitled-1-07.png"
+  }
  ]
 }

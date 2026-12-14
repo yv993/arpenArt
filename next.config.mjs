@@ -141,7 +141,8 @@ if (site && prodHost && prodHost !== site.hostname && !prodHost.endsWith(".verce
 const RETIRED = [
   { source: "/shop/cups", destination: "/shop", permanent: false },
   { source: "/shop/plates", destination: "/shop", permanent: false },
-  { source: "/shop/puzzles", destination: "/shop", permanent: false },
+  // /shop/puzzles is a page again since change 6 (p14, 2026-12-14: her
+  // 80-piece puzzles) — the 307 above was chosen for exactly this.
   { source: "/shop/armenia-eternal", destination: "/armenia-eternal", permanent: true },
 ];
 

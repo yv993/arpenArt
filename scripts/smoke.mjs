@@ -290,7 +290,7 @@ const lands = (want) => (res) => {
 const RETIRED = [
   ["/shop/cups", 307, "/shop"],
   ["/shop/plates", 307, "/shop"],
-  ["/shop/puzzles", 307, "/shop"],
+  // /shop/puzzles is a page again since change 6 (p14): the open-lines loop checks it
   ["/shop/armenia-eternal", 308, "/armenia-eternal"],
 ];
 for (const [path, status, to] of RETIRED) get(path, status, lands(to), "retired");

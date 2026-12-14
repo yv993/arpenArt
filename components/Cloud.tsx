@@ -1567,7 +1567,8 @@ export default function Cloud({
       const no: Rect[] = [];
       const r = title?.getBoundingClientRect();
       if (r && r.right > r.left && r.bottom > r.top) no.push({ l: r.left - h.left - 16, t: r.top - h.top - 16, r: r.right - h.left + 16, b: r.bottom - h.top + 16 });
-      const L = layout(W, H, set, no);
+      // the board on the PAGE's centre, as the game lays it (change 6 p2)
+      const L = layout(W, H, set, no, document.documentElement.clientWidth / 2 - h.left);
       const g = { l: L.bx, t: L.by, w: L.cw * set.cols, h: L.ch * set.rows };
       setStandGeo((o) => (o && Math.abs(o.l - g.l) < 0.5 && Math.abs(o.t - g.t) < 0.5 && Math.abs(o.w - g.w) < 0.5 && Math.abs(o.h - g.h) < 0.5 ? o : g));
     };

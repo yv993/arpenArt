@@ -73,9 +73,18 @@ function picOf(s: Story): Pic | null {
   if (s.film) return { src: s.film.poster, w: POSTER_W, h: POSTER_H };
   return null;
 }
-const PICS = stories.entries.map(picOf);
-/** at rest: the newest story with photographs (the list is newest first) */
-const REST = stories.entries.findIndex((s) => s.photos.length > 0);
+/** AT REST: HER OWN PICTURE (client, change 6.pdf p26, 2026-12-14: «հանենք
+ *  էս նկարը՝ սա դնենք» over the book cover that stood here, with her Drive
+ *  file). It is no story's photograph, so it rides at the end of the list,
+ *  one index past the stories; a row pointed at still shows its own. */
+const REST_PIC: Pic = {
+  src: "/stories/peek-rest-sm.webp",
+  srcSet: "/stories/peek-rest-sm.webp 560w, /stories/peek-rest.webp 984w",
+  w: 984,
+  h: 1256,
+};
+const PICS = [...stories.entries.map(picOf), REST_PIC];
+const REST = PICS.length - 1;
 
 /** what the index calls: point the peek at story i, or back at rest (null) */
 export type PeekControl = { point: (i: number | null) => void };
@@ -132,7 +141,7 @@ export default function StoriesPeek({ control }: { control: RefObject<PeekContro
       const next = front === 0 ? 1 : 0;
       paint(face[next], i);
       drawn[next] = i;
-      face[next].dataset.story = stories.entries[i].id;
+      face[next].dataset.story = stories.entries[i]?.id ?? "rest";
       face[next].setAttribute("data-on", "");
       if (front >= 0) face[front].removeAttribute("data-on");
       front = next;

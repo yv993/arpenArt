@@ -284,7 +284,14 @@ export default function ScarfDesigns({ cat, heading = "h2" }: { cat: Category; h
               </figure>
 
               <div className="ap-sd__say">
-                <D className="ap-sd__name">{d.name}</D>
+                {/* THE TITLE IS THE NUMBER ALONE (client, change 6.pdf p12
+                    and p15, 2026-12-14: «վերնագիրը թվերով զուտ»; Vardan:
+                    "03", not "No. 03"). Her earlier names stay in
+                    content.ts for the alt text; a reader hears "Scarf no. 03". */}
+                <D className="ap-sd__name">
+                  <span className="ap-sr">Scarf no. </span>
+                  {d.id}
+                </D>
                 <p className="ap-sd__copy">{d.copy}</p>
 
                 {rest.length > 0 && (

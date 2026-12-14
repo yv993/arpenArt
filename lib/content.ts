@@ -146,7 +146,10 @@ export type Category = {
    *  price is not on the site yet and Arpine confirms it by reply: such a
    *  line is never counted in any total, in the browser (lib/cart.ts
    *  unitOf) or in /api/order, and reads "Price confirmed by Arpine". */
-  variants?: { label: string; options: string[]; prices?: Record<string, number | null> };
+  /*  `ask: false` (change 6.pdf p11, 2026-12-14): the buyer is not shown the
+   *  choice; every line goes in as the FIRST option. The options stay listed
+   *  so a cart saved with another one before still reads as a valid line. */
+  variants?: { label: string; options: string[]; prices?: Record<string, number | null>; ask?: false };
   // NO `spec` ROWS SINCE 2026-10-12 (client, change 4.pdf p3–p11). Each line
   // carried PAPER / SIZE / MATERIAL / FINISH rows plus three shared process
   // rows, and CategoryView rendered them as the MADE BY / … / PRICES panel
@@ -181,6 +184,9 @@ export const ownItemWord: Record<string, string> = {
   // own window). The cart's `art` is now the BAG number, 01–04, as the cards
   // name them; before this it was one of the 57 illustrations.
   totes: "Tote bag",
+  // change 6 (p14): the cart's `art` is the design / picture number
+  hoodies: "T-shirt",
+  puzzles: "Puzzle",
   // TWENTY-FIVE FIXED DESIGNS since 2026-11-04 (change 5.pdf p4; her 27
   // fronts less the re-exported twins -15 and -24, 2026-11-12) — the cart's
   // `art` is the bookmark number, 01–25 in her file order (her file -02 is
@@ -255,6 +261,8 @@ export function itemWords(cat: string, art: string): string {
  *  this, "Tote bag no. 02" in the cart wore lookbook photograph 02. */
 export const ownItemMedia: Record<string, string> = {
   totes: "toteBags",
+  // the tile keeps its old «apparel» picture; the designs are their own roll
+  hoodies: "tshirts",
   // The scarves have the same trap — twelve photographs in the roll, a DESIGN
   // number in the line — but no entry here: the cart reaches a design's flat
   // print through `scarfDesigns.designs[].shots[0]` in that same roll
@@ -322,7 +330,10 @@ export const categories: Category[] = [
     // card count are Arpine's to give, so until she does it is `null`: never
     // in a total, "Price confirmed by Arpine" on the line. Put her number
     // in place of the null and both totals follow.
-    variants: { label: "Format", options: ["Single card", "Full series set"], prices: { "Full series set": null } },
+    // THE FORMAT CHOICE IS GONE from the page (client, change 6.pdf p11,
+    // 2026-12-14: «հանում ենք» over «Format — Single card / Full series
+    // set»): `ask: false`, so every postcard goes in as a single card.
+    variants: { label: "Format", options: ["Single card", "Full series set"], prices: { "Full series set": null }, ask: false },
   },
   {
     slug: "scarves",
@@ -344,14 +355,29 @@ export const categories: Category[] = [
     name: "T-Shirts",
     blurb: "Wear your favorite Armenian story.",
     media: "apparel",
-    from: 18000,
-    // AVAILABLE SOON (change.pdf p8): no page yet — a tap opens the small
-    // "Available Soon" window instead (components/Soon.tsx). Its address
-    // shows the same notice rather than a 404 (app/shop/[slug], 2026-10-05).
-    status: "soon",
-    // garment sizes, not product claims — the one choice a hoodie order
-    // cannot be placed without
-    variants: { label: "Size", options: ["S", "M", "L", "XL"] },
+    // NO PRICE OF HERS YET. The 18,000 that stood here came with the first
+    // template (2026-08-11), never from Arpine — and with the page open it
+    // would have been shown and charged. Null until she names it: the page
+    // and the cart read «Price confirmed by Arpine».
+    from: null,
+    // OPEN SINCE CHANGE 6 (p14, 2026-12-14: «նոր էջ ունենք, մայկաներ» + her
+    // Drive folder): 24 designs, a flat and a worn photograph each, sold
+    // from the window each card opens (ToteGallery with `tshirtWords`).
+    // NO SIZE PICKER: S–XL came with the template too, and which sizes she
+    // prints is hers to say — the window tells the buyer she confirms it.
+    status: "open",
+  },
+  {
+    // PUZZLES, BACK (change 6.pdf p14, 2026-12-14: «փազլներ» + her Drive
+    // folder, «80 հատանոց են» — they are 80 pieces). Six pictures, sold
+    // from the window each card opens; the line that left on 2026-11-04
+    // had a template price (8,500) and no pictures of hers.
+    slug: "puzzles",
+    name: "Puzzles",
+    blurb: "80-piece puzzles of her illustrations.",
+    media: "puzzles",
+    from: null,
+    status: "open",
   },
   {
     // BOOKMARKS (client, change 5.pdf p4, 2026-11-04: «New Page / BookMarks»),
@@ -423,11 +449,11 @@ export const categories: Category[] = [
     // the page's meta description).
     blurb: "Illustrated stories of Armenia, made to bring color, character and a little inspiration to your space.",
     media: "poster",
-    // NO PRICE YET — she sent none, and no size, paper or frame either. The
-    // line is on sale with «Price confirmed by Arpine» (`priceTbc`), out of
-    // every total, and she names the price when she answers the order. Put
-    // her number here and the page, the cart and /api/order all follow.
-    from: null,
+    // HER PRICE, 3,500 dram (client, change 6.pdf p19, 2026-12-14: «3500
+    // amd» written over «Price in Arpine's reply»). Until then it was null
+    // («Price confirmed by Arpine»); the page, the cart and /api/order all
+    // read this one number. Still no size, paper or frame from her.
+    from: 3500,
     status: "open",
   },
   // CUPS, PLATES AND PUZZLES REMOVED (client, change 5.pdf p3, 2026-11-04:
@@ -689,7 +715,14 @@ export const ring: Record<string, { tex: string; w: number; h: number }> = {
   // A CROP of the tile's photograph (both bookmarks, the cover's full
   // height), h/w 1.32: the ring stretches any card taller than 1.42, and a
   // bookmark's own 190/56 = 3.39 would be squashed (scripts/bookmarks.mjs)
-  bookmarks: { tex: "/products/ring-bookmarks.webp", w: 531, h: 700 },
+  // ONE BOOKMARK NOW (client, change 6.pdf p7, 2026-12-14: «էջանշանների
+  // նկարը փոխենք, դնենք մի հատանոց լյուբոյ էջանշան զուտ» — change the
+  // bookmarks' picture, put just one bookmark, any). Her file -02 (the girl
+  // in the yellow skirt, the one in her p7 mockup), whole and 700 tall,
+  // centred on a transparent 493×700 card: h/w 1.42, the ring's own limit,
+  // so the 3.39-tall bookmark is never squashed. Made with ffmpeg (lanczos,
+  // webp q84 with alpha). The old two-bookmark crop stays in public/.
+  bookmarks: { tex: "/products/ring-bookmark-one.webp", w: 493, h: 700 },
   // THE FLAT of the tile's poster (no. 04), whole: its h/w is 1.414, inside
   // the ring's 1.42, so nothing needs cutting and nothing is stretched
   // (scripts/posters.mjs checks it)
@@ -1008,19 +1041,10 @@ export const stockists: Stockist[] = [
   },
 
   // --- GARNI (Kotayk) ------------------------------------------------------
-  {
-    id: "crafts-of-armenia",
-    shop: "Crafts of Armenia",
-    townId: "garni",
-    addressAm: "Գ. Մարզպետունի 10",
-    address: "10 G. Marzpetuni Street",
-    addressLat: 40.115046,
-    addressLng: 44.730148,
-    approx: true,
-    logo: "crafts-of-armenia",
-    logoDark: true,
-    lines: [],
-  },
+  // Crafts of Armenia, 10 G. Marzpetuni Street, Garni is REMOVED: the shop
+  // has closed (client, change 6.pdf p24, 2026-12-14: «էս փակվելա, հանենք»).
+  // Garni stays in TOWN_META; a town with no shops is filtered out below,
+  // so the map, the list and the counts drop it without another edit.
 ];
 
 /** The towns, in the order they are listed. Coordinates are the town CENTRE —
@@ -1130,6 +1154,19 @@ export const home = {
     sub: "Original illustration by Arpine Baroyan — on paper, silk and cotton.",
     cta: "See the shop",
     hint: "Scroll",
+    // HER NEW HERO WORDS (client, change 6.pdf p1, 2026-12-14), verbatim
+    // from her page, with her line break in `say`. They replace line1/line2
+    // and sub on the home page (the old ones stay above: `cta` is still the
+    // empty cart's button). «Explore the Collection» goes to the shop and
+    // «Watch Story» to the stories («էս թող սղուն տանի շոփի բաժին» /
+    // «…մեր սթորիների բաժին»). The word «Armenia» is set in Blackmud, her
+    // font, once its file arrives (see .ap-hero__word in change6.css).
+    pre: "A Little Piece of",
+    word: "Armenia",
+    by: "Drawn by Arpen Art",
+    say: ["Illustrations inspired by the places, people", "and little moments that make Armenia feel like home."],
+    explore: "Explore the Collection",
+    story: "Watch Story",
   },
   strip: {
     kicker: "(The series)",
@@ -1137,7 +1174,12 @@ export const home = {
     // TWO LINES, and the break is hers (change.pdf p2, 2026-09-21: «write it
     // in 2 lines, move ARMENIA up to the line»): the verb phrase, then the
     // country.
-    title: ["A JOURNEY THROUGH", "ARMENIA"],
+    // HER NEW TITLE (client, change 6.pdf p2, 2026-12-14): «A LITTLE PUZZLE
+    // ADVENTURE», one line, centred over the picture. Her PDF carries it as
+    // glyph codes without Unicode; read by its letter pattern (the TT, the
+    // ZZ, four E, three L, three spaces) it is exactly these 25 characters.
+    // It was «A JOURNEY THROUGH / ARMENIA» (change.pdf p2, 2026-09-21).
+    title: ["A LITTLE PUZZLE ADVENTURE"],
     copy:
       "A collection of over 50 illustrations inspired by Armenia’s cities, landscapes, traditions and everyday moments. Each piece tells a unique story — capturing the spirit, colors and memories of Armenia.",
     /** What a picked picture says. STILL only facts we have: its number and
@@ -1154,7 +1196,9 @@ export const home = {
      *  are filled by Puzzle.tsx. The numbers a piece is called by follow the
      *  scatter, never the board, so no sentence here gives the answer. */
     puzzle: {
-      cta: "Play the puzzle",
+      // «Start Puzzle», her button under the picture (change 6.pdf p2,
+      // 2026-12-14); it read «Play the puzzle»
+      cta: "Start Puzzle",
       title: "Puzzle",
       // names both ways in sight (review, 2026-10-29: it said only «Drag»)
       hint: "Drag each piece to its place — or tap it, then tap its place",
@@ -1419,7 +1463,9 @@ export type Lookbook = {
 /** Categories that open with the drifting-columns overture before the counter.
  *  Add a slug here once its photography exists — nothing else changes. */
 export const overtures: Record<string, { kicker: string }> = {
-  hoodies: { kicker: "(Worn)" },
+  // hoodies left (change 6, 2026-12-14): the T-shirts page is her 24 designs
+  // now (p14), and this opener drew the template's «apparel» photographs —
+  // hoodies among them — above the page's own heading.
 };
 
 /** Categories that open with the scroll-morph hero (scatter → line → ring →
@@ -1684,6 +1730,8 @@ export const stickers3d = {
    *  pass, 2026-10-05) — interface words in the same voice as
    *  toteBags.cueTouch, not her copy */
   cueTouch: "Tap a sticker to open it",
+  /** over the grid that follows the lane (change 6.pdf p21) — the magnets' words */
+  all: "The whole set",
   /** shown on the opened card */
   open: { series: "The Armenia series", add: "Add to cart", close: "Close", added: "Added to your cart." },
 };
@@ -1703,7 +1751,7 @@ export const stickers3d = {
 // used to be read against the category's spec rows too; those left on
 // 2026-10-12, change 4.pdf p10.)
 // ---------------------------------------------------------------------------
-export const toteBags = {
+export const toteBags: GalleryWords = {
   // no kicker since 2026-10-12 (client, change 4.pdf p10: «(TOTE BAGS)» circled)
   // HER TWO LINES (client, change 3.pdf p6, 2026-10-01: «2 տողով սարքել էս
   // տեքստը» — "make this text two lines", with the break drawn after the
@@ -1731,6 +1779,66 @@ export const toteBags = {
    *  my two pictures of each kind"). The same four interface words the 3D
    *  stickers' window uses; nothing here describes the product. */
   open: { each: "each", add: "Add to cart", added: "Added to your cart.", close: "Close" },
+};
+
+/** The words a ToteGallery shows. The totes' are the object above; since
+ *  change 6 (p14, 2026-12-14) the T-shirts and the puzzles open in the same
+ *  gallery with their own. Empty `badges`/`series` are simply not drawn. */
+export type GalleryWords = {
+  title: string[];
+  copy: string[];
+  badges: string[];
+  cue: string;
+  cueTouch: string;
+  series: string;
+  open: { each: string; add: string; added: string; close: string };
+  /** what one item is called — «Tote bag no. 02» */
+  noun?: string;
+  /** one line under the price in the window */
+  note?: string;
+  /** the cards' frame: the totes' tall crop, or the picture's own portrait */
+  frame?: "tall";
+  alt?: { card: (id: string) => string; first: (id: string) => string; worn: (id: string) => string };
+};
+
+/** /shop/hoodies — the T-shirts. The title is the line's own blurb, her words
+ *  since 2026-09-15; there is no paragraph of hers for this page yet, so none
+ *  is written for her. */
+export const tshirtWords: GalleryWords = {
+  title: ["WEAR YOUR FAVORITE", "ARMENIAN STORY"],
+  copy: [],
+  badges: [],
+  cue: "Hover a T-shirt to see it worn · click to open",
+  cueTouch: "Tap a T-shirt to open it",
+  series: "",
+  open: toteBags.open,
+  noun: "T-shirt",
+  // the size is hers to confirm: no size list of hers exists yet
+  note: "Arpine confirms your size when she replies.",
+  frame: "tall",
+  alt: {
+    card: (id) => `T-shirt no. ${id}, printed with an illustration by Arpine Baroyan`,
+    first: (id) => `T-shirt no. ${id}, laid flat`,
+    worn: (id) => `T-shirt no. ${id}, worn`,
+  },
+};
+
+/** /shop/puzzles — her six pictures, 80 pieces each («80 հատանոց են»). */
+export const puzzleWords: GalleryWords = {
+  title: ["80-PIECE PUZZLES"],
+  copy: [],
+  badges: ["80 pieces"],
+  cue: "Click a puzzle to open it",
+  cueTouch: "Tap a puzzle to open it",
+  series: "",
+  open: toteBags.open,
+  noun: "Puzzle",
+  frame: "tall",
+  alt: {
+    card: (id) => `Puzzle no. ${id}, an illustration by Arpine Baroyan`,
+    first: (id) => `Puzzle no. ${id}, the whole picture`,
+    worn: () => "",
+  },
 };
 
 // ---------------------------------------------------------------------------

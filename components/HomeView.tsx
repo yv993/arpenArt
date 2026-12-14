@@ -10,7 +10,7 @@ import Cloud from "./Cloud";
 import FloatShop, { type FloatCat } from "./FloatShop";
 import Selector from "./Selector";
 import Sun from "./Sun";
-import { brand, categories, home, hrefOf, ribbon, ring, soon, stockists } from "@/lib/content";
+import { brand, categories, home, hrefOf, ribbon, ring, soon } from "@/lib/content";
 import { SoonLink } from "./Soon";
 import artworks from "@/lib/artworks.json";
 import products from "@/lib/products.json";
@@ -70,10 +70,9 @@ export default function HomeView() {
       const hero = el.querySelector<HTMLElement>(".ap-hero");
       if (hero) {
         hero.setAttribute("data-x", "");
-        // the card is the END overlay — hidden until the painting has taken
-        // the frame (a set, not a fromTo: a mid-timeline fromTo would not
-        // apply its "from" until the playhead reaches it)
-        gsap.set(".ap-hero__card", { autoAlpha: 0, y: 26 });
+        // THE CARD IS NO LONGER AN END OVERLAY (change 6.pdf p1, 2026-12-14):
+        // her hero shows the title, her sentence and both links together at
+        // rest, so the card stays visible and leaves with the title below.
         // THE SCRUB ENDS WHERE THE CURTAIN BEGINS. The hero box now runs
         // 100svh past the point where the next section starts sliding up
         // over the stuck stage (globals.css, the [data-x] gate), so "bottom
@@ -160,8 +159,8 @@ export default function HomeView() {
           0,
         )
           .to(".ap-hero__title", { yPercent: -46, autoAlpha: 0, ease: "none", duration: 0.6 }, 0)
-          .to(".ap-hero__hint", { autoAlpha: 0, duration: 0.12, ease: "none" }, 0)
-          .to(".ap-hero__card", { autoAlpha: 1, y: 0, ease: "none", duration: 0.22 }, 0.78);
+          .to(".ap-hero__card", { y: -80, autoAlpha: 0, ease: "none", duration: 0.5 }, 0)
+          .to(".ap-hero__hint", { autoAlpha: 0, duration: 0.12, ease: "none" }, 0);
       }
 
       // ---- everything else rises in ---------------------------------------
@@ -333,18 +332,39 @@ export default function HomeView() {
           <div className="ap-hero__type" data-parallax-layer="3">
             {/* the top-right sky is the only calm zone on this illustration —
                 measured 3.15–3.73:1, so display size only, never body copy */}
+            {/* HER NEW HERO (client, change 6.pdf p1, 2026-12-14): one centred
+                block over the film's sky — «A Little Piece of / Armenia /
+                Drawn by Arpen Art», her two lines, and two ways on: the shop
+                and the stories. The whole block is there at rest (it used to
+                be the title alone, with the sentence and button returning at
+                the end of the scroll); it rises away together. The line
+                spans stay direct children of the h1 for the text-FX runner. */}
             <h1 className="ap-hero__title">
-              <span data-tfx="rise">{home.hero.line1}</span>
-              <span data-tfx="rise" data-tfx-delay="0.16">
-                {home.hero.line2}
+              <span className="ap-hero__pre" data-tfx="rise">
+                {home.hero.pre}
+              </span>
+              <span className="ap-hero__word" data-tfx="rise" data-tfx-delay="0.12">
+                {home.hero.word}
+              </span>
+              <span className="ap-hero__by" data-tfx="rise" data-tfx-delay="0.24">
+                {home.hero.by}
               </span>
             </h1>
-            {/* the sub and CTA sit on paper, where they clear 13.3:1 */}
             <div className="ap-hero__card">
-              <p>{home.hero.sub}</p>
-              <Link className="ap-btn" href="/shop">
-                {home.hero.cta} <span aria-hidden>→</span>
-              </Link>
+              <p>
+                {home.hero.say[0]}
+                <br />
+                {home.hero.say[1]}
+              </p>
+              <div className="ap-hero__acts">
+                <Link className="ap-btn" href="/shop">
+                  {home.hero.explore}
+                </Link>
+                <Link className="ap-hero__story" href="/stories">
+                  <span className="ap-hero__play" aria-hidden="true" />
+                  {home.hero.story}
+                </Link>
+              </div>
             </div>
           </div>
           <span className="ap-hero__hint" aria-hidden="true">
@@ -480,20 +500,10 @@ export default function HomeView() {
         <Selector />
       </section>
 
-      {/* WHERE ELSE HER WORK IS SOLD, the shops of Find in store in her order
-          (Vardan's pick, 2026-11-18) */}
-      <aside className="ap-stock ap-dark" aria-labelledby="ap-stock-title">
-        <p className="ap-stock__title" id="ap-stock-title">
-          Also in shops:
-        </p>
-        <ul className="ap-stock__list">
-          {stockists.map((s) => (
-            <li key={s.id}>
-              <Link href="/find-in-store">{s.shop}</Link>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      {/* The «Also in shops» bar stood here (Vardan's pick, 2026-11-18) and
+          is REMOVED (client, change 6.pdf p6, 2026-12-14: «հանում ենք»).
+          Find in store keeps the full list; .ap-stock in shop.css is left
+          unused so putting the bar back is a markup change. */}
 
       {/* ABOUT used to sit here; it is its own page now (/about), which the
           nav links to directly. */}

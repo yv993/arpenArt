@@ -10,6 +10,10 @@ import "./globals.css";
 // per-component import it was a chunk the first client navigation to /cart,
 // /contact or /account waited for under the loading shutter (see its header)
 import "./orderflow.css";
+// CLIENT ROUND 6 (change 6.pdf, 2026-12-14): the centring and spacing her
+// pages asked for, in one sheet loaded LAST so each rule wins over the older
+// one it replaces without editing it in place. Every rule names its page.
+import "./change6.css";
 
 // Social cards need absolute URLs, so metadata gets a base — the public
 // origin decided in lib/site.ts (it used to be guessed here, and on Vercel
@@ -82,6 +86,19 @@ const hySans = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0530-058F, U+FB13-FB17" }],
 });
 
+// Change 6 item 2: the hero word "Armenia" in Black Mud, Arpine's pick.
+// LICENCE: this file is the free 1001fonts copy, PERSONAL USE ONLY (its EULA
+// also forbids converting it, so it ships as the original OTF, 198 KB).
+// Vardan's call 2026-12-14: build with it now, buy the commercial licence
+// (MyFonts, Stripes Studio) at launch. Do NOT deploy before it is bought.
+// Not preloaded: only the home hero draws it.
+const blackmud = localFont({
+  src: "../assets/fonts/black-mud.otf",
+  variable: "--f-blackmud",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   title: {
@@ -139,7 +156,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${display.variable} ${body.variable} ${ui.variable} ${hySerif.variable} ${hySans.variable}`}
+      className={`${display.variable} ${body.variable} ${ui.variable} ${hySerif.variable} ${hySans.variable} ${blackmud.variable}`}
       suppressHydrationWarning
     >
       <head>

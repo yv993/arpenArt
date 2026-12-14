@@ -1,0 +1,509 @@
+/* ==========================================================================
+   CLIENT ROUND 6 — change 6.pdf, Arpine, 2026-12-14
+   Spec: E:\data\studies\arpenart-change6\SPEC.md (29 items, her words quoted).
+   Loaded last (app/layout.tsx), so each rule here overrides the older rule it
+   replaces. Item numbers are the SPEC's; page numbers are her PDF's.
+   ========================================================================== */
+
+/* ---- 17 · /shop/scarves (p15) ----------------------------------------------
+   «դարձնում ենք սենցոտ կենտրոնական» — make it centred like this. The head
+   was two columns (title left, her paragraph right, change 3.pdf p7); it is
+   one centred stack now: title, paragraph, then the Style row and price. */
+.ap-sd .ap-sec__head,
+.ap-sd__bar {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+.ap-sd .ap-sec__head {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.ap-sd__title {
+  max-width: none;
+}
+.ap-sd__lead {
+  align-self: auto;
+}
+.ap-sd__price,
+.ap-honest.ap-sd__honest {
+  grid-column: auto;
+}
+.ap-honest.ap-sd__honest {
+  margin-top: 0;
+}
+.ap-sd__var .ap-var__row {
+  justify-content: center;
+}
+
+/* ---- 14 · scarf designs (p12, p15) -----------------------------------------
+   «3 տողով անել» — make the description three lines. The title is the number
+   alone (ScarfDesigns.tsx). The paragraph's measure was 52ch (five lines);
+   the full width of its column at the copy's own size gives three on a
+   laptop and up. Phones keep their natural wrap. */
+@media (min-width: 1100px) {
+  .ap-sd__copy {
+    max-width: none;
+  }
+}
+
+/* ---- 1–3 · HOME HERO (p1) ---------------------------------------------------
+   Her new film (Dream 16, public/hero/intro.mp4) and her new words, set the
+   way her page shows them: ONE centred block in the open sky right of the
+   girl — «A Little Piece of» small, «Armenia» large, «Drawn by Arpen Art»,
+   her two lines, then «Explore the Collection» (a dark pill) beside «Watch
+   Story» (a ring with a play mark). Dark ink, because her sky is bright.
+
+   BLACKMUD: her font for «Armenia» («Blackmud- ա ֆոնտի անունը, որ գրել եմ
+   Armenia»), approved by Vardan 2026-12-14. Black Mud is wired in app/layout.tsx
+   (--f-blackmud), the free personal-use copy until the licence is bought. */
+.ap-hero__title > span {
+  display: block;
+}
+.ap-hero__pre,
+.ap-hero__by {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: clamp(0.95rem, 1.35vw, 1.35rem);
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.ap-hero__word {
+  /* A brush face with one weight and no italic: no faux bold or slant. */
+  font-family: var(--f-blackmud, var(--font-display));
+  font-style: normal;
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: clamp(3.4rem, 8.4vw, 8.2rem);
+  line-height: 1.05;
+  letter-spacing: 0;
+  margin-block: 0.1em 0.12em;
+}
+.ap-hero__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 26px;
+}
+.ap-hero__story {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+.ap-hero__play {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.ap-hero__play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  translate: -50% -50%;
+  border-style: solid;
+  border-width: 7px 0 7px 11px;
+  border-color: transparent transparent transparent currentColor;
+}
+.ap-hero__story:hover .ap-hero__play {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* every layer: one centred block */
+.ap-hero__type {
+  justify-items: center;
+  text-align: center;
+}
+.ap-hero__title {
+  text-align: center;
+}
+.ap-hero__card {
+  justify-items: center;
+  text-align: center;
+  max-width: none;
+}
+.ap-hero__card p {
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  line-height: 1.5;
+}
+
+/* DESKTOP WITH MOTION (the film full-bleed, the same gate as HomeView's
+   timeline and quality.css): the block stands in the sky, right of her,
+   centred on 73% of the width the way her page places it, and in dark ink. */
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .ap-hero__type {
+    align-content: center;
+    gap: clamp(14px, 2.2vh, 24px);
+    padding: clamp(84px, 11vh, 120px) 2vw clamp(120px, 20vh, 220px) 46vw;
+  }
+  .ap-hero__title,
+  .ap-hero__card {
+    color: #232834;
+  }
+  .ap-hero__title {
+    /* the old white title's dark shade would read as a smudge round dark
+       letters; a soft light halo keeps them off any busy paint instead */
+    filter: drop-shadow(0 0 18px rgba(255, 248, 236, 0.55));
+  }
+  .ap-hero__card p {
+    text-shadow: 0 0 14px rgba(255, 248, 236, 0.9), 0 0 2px rgba(255, 248, 236, 0.8);
+  }
+  .ap-hero__card .ap-btn {
+    background: #2b2f3a;
+    color: #fff;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ap-hero__card .ap-btn:hover {
+    background: #11141c;
+  }
+}
+
+/* ---- 12 · /shop/postcards, the arc (p10) -----------------------------------
+   «SCROLL» where her ellipse is: under the arc's words, down in the open
+   middle of the arc. Only on the moving layer — the plain page has no arc. */
+.ap-mh__cue--arc {
+  display: none;
+}
+@media (scripting: enabled) and (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .ap-mh__cue--arc {
+    display: block;
+    margin-top: clamp(60px, 24vh, 300px);
+    padding: 10px 26px;
+    border: 1px solid color-mix(in srgb, var(--cream) 38%, transparent);
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--cream) 78%, transparent);
+  }
+}
+
+/* ---- 15 · /shop/postcards, «A closer look» (p13) ----------------------------
+   One flat picture, her words under it (PaperTheatre.tsx sets data-off). */
+.ap-pt--flat .ap-pt__pin {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(24px, 4vh, 40px);
+}
+.ap-pt--flat .ap-pt__stage {
+  width: min(100%, 460px);
+}
+.ap-pt--flat .ap-pt__say {
+  justify-items: center;
+  text-align: center;
+  max-width: 62ch;
+}
+
+/* ---- 10 · /shop, «One illustration. Many ways to take it with you» (p8) ----
+   «դարձնում ենք սենցոտ կենտրոնական» — the head centred. And no panel grows
+   on hover any more (ShopStrip.tsx): each panel is its photograph's own
+   shape at one height, so every picture is seen whole, in centred rows. */
+.ap-shop .ap-sec__head {
+  text-align: center;
+  justify-items: center;
+}
+.ap-shop .ap-sec__head .ap-lede {
+  margin-inline: auto;
+}
+.ap-xg__row {
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.ap-xg__panel {
+  flex: 0 0 auto;
+  height: clamp(190px, 27vh, 280px);
+  aspect-ratio: var(--r, 0.8);
+}
+
+/* ---- 5 · HOME, «The world of Arpen Art» (p3) --------------------------------
+   «փոխում ենք դասավորվածությունները, դարձնում ենք կենտրոնական» — the title
+   and her paragraph were two columns (change 4.pdf p2); one centred stack
+   now, the title on its two lines, the paragraph under it. */
+.ap-gal__head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  row-gap: 14px;
+  margin-inline: auto;
+}
+.ap-gal__head .ap-h2 {
+  max-width: 7.3em;
+  justify-self: center;
+}
+.ap-gal__head .ap-lede {
+  justify-self: center;
+  align-self: auto;
+  max-width: 58ch;
+  padding-bottom: 0;
+}
+
+/* ---- 4 · HOME, «A Little Puzzle Adventure» (p2) ----------------------------
+   «փոխում ենք դասավորվածությունները, դարձնում ենք կենտրոնական» — her title
+   (content.ts) centred over the board; the board is centred and the pieces
+   rest in columns either side of it (lib/puzzleLayout.ts, `sides`). */
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .ap-cloud__say {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+/* ---- 6 · HOME, the shop ring's «SHOP» (p4) ---------------------------------
+   «դարձնում ենք կենտրոնական» — the room's name, top-left since 2026-09, is
+   centred over the ring. */
+.ap-fs[data-live] .ap-fs__head {
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
+  text-align: center;
+  justify-items: center;
+}
+
+/* ---- 7 · HOME, «Illustrations in Motion» (p5) -------------------------------
+   «դարձնում ենք կենտրոնական» — kicker, title and her line centred. */
+#studio > .ap-sec__head {
+  margin-inline: auto;
+  text-align: center;
+  justify-items: center;
+}
+#studio > .ap-sec__head .ap-lede {
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Items 20, 22, 24, 25, 27 (change 6.pdf p18, p20, p22, p23, p25)
+   ========================================================================== */
+
+/* 20 POSTERS (p18): «դարձնում ենք սենցոտ կենտրոնական տեքստը» + «աջ կողմը
+   ազատ ա մնում … թող ազատ զմնա, կարանք արանքները շատ տարածություն անենք».
+   The head is one centred column; on a short screen the column is capped
+   (posters.css) and used to stick to the left, leaving the right side
+   empty. Now head, cue and row sit on the page's centre and the four
+   posters get wider gaps. */
+.ap-pg {
+  --pg-gap: clamp(20px, 3.6vw, 60px);
+}
+.ap-pg__head,
+.ap-pg__cue,
+.ap-pg__row {
+  margin-inline: auto;
+}
+.ap-pg__head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
+.ap-pg__title {
+  width: auto;
+}
+.ap-pg__copy {
+  justify-self: center;
+  align-self: start;
+  justify-items: center;
+  max-width: 36rem;
+  padding-bottom: 0;
+}
+.ap-pg__cue {
+  text-align: center;
+}
+@media (min-width: 861px) {
+  .ap-pg__title {
+    width: auto;
+  }
+}
+
+/* 22 STICKERS (p20): «կենտրոնական հավասարեցմամբ տեքստը». One centred
+   column: the two side-by-side paragraphs (change.pdf p14) stack. */
+.ap-sf > .ap-sec__head {
+  max-width: 44rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.ap-sf > .ap-sec__head .ap-sf__cols {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 0.6em;
+}
+.ap-sf > .ap-sec__head .ap-honest {
+  margin-inline: auto;
+}
+
+/* 25 TOTES (p23): title centred on its two lines, her paragraph under it. */
+.ap-tg__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  row-gap: 14px;
+}
+.ap-tg__head > * {
+  justify-self: center;
+  align-self: start;
+}
+.ap-tg__copy {
+  max-width: 36rem;
+  padding-bottom: 0;
+}
+.ap-tg__copy .ap-honest {
+  margin-inline: auto;
+}
+
+/* 24 KEYCHAINS AND THE PAGES LIKE IT (p22): «շատ ա ազատ տարածություն … արի
+   հավասարեցնենք ձախ փոքր գրվածքիդ մակարդակին». The breadcrumb and the
+   section's own top padding stacked ~130px of air over the heading; on the
+   desktop the heading block now starts on the breadcrumb's line (the crumb
+   is at the left, the head centred, so they do not meet). Same on the
+   sticker sheets, magnets and bookmarks, which share the scaffolding. */
+@media (min-width: 861px) {
+  .ap-cv:has(> .ap-crumb:only-child) {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+  .ap-cv:has(> .ap-crumb:only-child) > .ap-crumb {
+    margin-bottom: 0;
+    /* above the pulled-up section, whose own ground would paint over it */
+    position: relative;
+    z-index: 2;
+  }
+  .ap-cv:has(> .ap-crumb:only-child) + :is(.ap-kc, .ap-sf, .ap-mf, .ap-bm) {
+    padding-top: 0;
+    margin-top: var(--c6-pull, -1.4rem);
+  }
+}
+
+/* 27 FIND IN STORE (p25): «կենտրոնական հավասարեցմամբ տեքստը, եթե նորմ նայվի,
+   կարանք 2 տողով դարձնենք» + «համապատասխանաբար վերև են բարձրանում
+   տակինները». Centred title, her paragraph in two lines, the map closer. */
+.ap-sec:has(> .ap-map) > .ap-sec__head {
+  text-align: center;
+  margin-inline: auto;
+  max-width: none;
+  margin-bottom: clamp(18px, 3vh, 30px);
+}
+.ap-sec:has(> .ap-map) > .ap-sec__head .ap-kicker {
+  text-align: left;
+}
+.ap-sec:has(> .ap-map) > .ap-sec__head .ap-lede {
+  max-width: 62ch;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+/* 19 ARMENIA ETERNAL HERO (p17): the two cards follow the mouse a little —
+   the front card more than the one behind, so they part like layers. The
+   numbers come from EternalView.tsx; `translate` composes with the
+   spread's own `transform`, never replacing it. */
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .ap-ae__card {
+    transition: translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .ap-ae__card--sq {
+    translate: calc(var(--ae-mx, 0) * 6px) calc(var(--ae-my, 0) * 5px);
+  }
+  .ap-ae__card--a6 {
+    translate: calc(var(--ae-mx, 0) * 16px) calc(var(--ae-my, 0) * 12px);
+  }
+}
+
+/* 23 3D STICKERS (p21): after the lane, the whole set in rows, as on the
+   magnets. The lane's scroll room moved from the section to .ap-s3__room
+   (StickerSurfer.tsx says why), so the pre-hydration reservation moves
+   with it; the grid shows on the live layer too, without the phone's head
+   (the lane already carries the h1). */
+@media (scripting: enabled) and (min-width: 861px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ap-s3 {
+    min-height: 0;
+  }
+  .ap-s3 .ap-s3__room {
+    min-height: calc(100svh * (1 + 0.34 * 48));
+  }
+  .ap-s3 .ap-s3__plain {
+    display: block;
+  }
+  .ap-s3 .ap-s3__plain > .ap-sec__head {
+    display: none;
+  }
+}
+.ap-s3[data-live] .ap-s3__plain {
+  display: block;
+}
+.ap-s3[data-live] .ap-s3__plain > .ap-sec__head {
+  display: none;
+}
+.ap-s3__all {
+  margin: 0;
+  text-align: center;
+}
+.ap-s3[data-live] .ap-s3__plain {
+  padding-top: clamp(40px, 7vh, 80px);
+}
+.ap-s3[data-live] .ap-s3__grid {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: clamp(14px, 1.8vw, 24px);
+}
+
+/* THE STILL DESKTOP HERO (motion off or no script, ≥861px): her taller
+   three-line title stands over the framed painting's lower edge, as the
+   old two-line one did over its corner — and «A Little Piece of» landed on
+   the painting's bright wheat. A soft ink halo keeps the white legible
+   wherever it falls (measured with page-kit contrast, 2026-12-14). */
+@media (min-width: 861px) {
+  .ap-hero:not([data-x]) .ap-hero__title > span {
+    text-shadow:
+      0 1px 2px rgb(17 20 28 / 0.55),
+      0 2px 14px rgb(17 20 28 / 0.6),
+      0 0 34px rgb(17 20 28 / 0.45);
+  }
+}
+
+/* 16 T-SHIRTS AND PUZZLES (p14): the totes' gallery, but 24 and 6 items —
+   a row of cards that widen on hover only works for four. Here: a grid of
+   portrait cards, the flat T-shirt (or her picture) first, the worn photo
+   on hover as on the totes. The window shows one picture alone, centred,
+   when a line has only one (puzzles). */
+.ap-tg[data-frame="tall"] .ap-tg__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(44%, 230px), 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  height: auto;
+}
+.ap-tg[data-frame="tall"] .ap-tg__card {
+  aspect-ratio: 3 / 4;
+  flex: none;
+}
+.ap-tg[data-frame="tall"] .ap-tg__card .ap-tg__hold {
+  transform: none;
+  object-position: 50% 42%;
+}
+.ap-tg[data-frame="tall"] .ap-tg__card .ap-tg__worn {
+  object-position: 48% 30%;
+}
+.ap-tgq__shots:has(> li:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 34rem;
+  margin-inline: auto;
+}
+/* six puzzles: three across on the desktop, not five and one */
+@media (min-width: 861px) {
+  .ap-tg[data-frame="tall"]:has(.ap-tg__card:nth-child(6):last-child) .ap-tg__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 920px;
+    margin-inline: auto;
+  }
+}

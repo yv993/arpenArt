@@ -25,6 +25,9 @@ const COUNTS: Record<string, () => [number, string]> = {
   keychains: () => [len("keychain"), "keychains"],
   magnets: () => [len("magnet"), "magnets"],
   totes: () => [len("toteBags"), "bags"],
+  // change 6 (p14): her 24 T-shirt designs and six puzzles
+  hoodies: () => [len("tshirts"), "designs"],
+  puzzles: () => [len("puzzles"), "puzzles"],
 };
 
 /** «55 postcards», or null for a line with no count to state */

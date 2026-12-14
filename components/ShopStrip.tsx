@@ -91,12 +91,15 @@ export default function ShopStrip({ cats }: { cats: StripCat[] }) {
       if (!el || !live) return;
       const panels = Array.from(el.querySelectorAll<HTMLElement>(".ap-xg__panel"));
       const veils = panels.map((p) => p.querySelector<HTMLElement>(".ap-xg__veil"));
-      gsap.to(panels, {
-        flexGrow: (n: number) => (idx === null ? 1 : n === idx ? GROW_ON : GROW_OFF),
-        duration: 0.5,
-        ease: "power2.inOut",
-        overwrite: true,
-      });
+      // NO GROW ON HOVER (client, change 6.pdf p8, 2026-12-14: «…զում են
+      // լինում, երբ պահում ենք իրենց վրա… արի թող զզում չլինեն, ոչ մեկ, որ
+      // համ էլ նկարները կիսատ չնայվեն» — they zoom when hovered; let none
+      // zoom, so the pictures are not seen half). The hovered panel used to
+      // take GROW_ON shares and squeeze the rest to GROW_OFF; every panel now
+      // keeps its size and shows its whole photograph (change6.css), and
+      // only the veil lifts. GROW_ON/GROW_OFF are kept for a way back.
+      void GROW_ON;
+      void GROW_OFF;
       gsap.to(veils.filter(Boolean) as HTMLElement[], {
         opacity: (n: number) => (idx !== null && n === idx ? 0 : DIM_REST),
         duration: 0.3,
@@ -128,6 +131,8 @@ export default function ShopStrip({ cats }: { cats: StripCat[] }) {
           <div
             className="ap-xg__panel"
             key={c.slug}
+            // the photograph's own shape, so the panel shows it WHOLE (p8)
+            style={{ "--r": `${c.photo.w / c.photo.h}` } as React.CSSProperties}
             onMouseEnter={() => focusPanel(idx)}
             onMouseLeave={() => focusPanel(null)}
           >

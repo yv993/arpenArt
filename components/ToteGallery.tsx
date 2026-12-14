@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { honestLine, isSoldOut, priceTbc, toteBags } from "@/lib/content";
+import { honestLine, isSoldOut, priceTbc, puzzleWords, toteBags, tshirtWords } from "@/lib/content";
 
 // ============================================================================
 // TOTE GALLERY — the four designs in a row; the one you point at opens and the
@@ -46,8 +46,9 @@ export type ToteShot = {
   id: string;
   src: string;
   thumb: string;
-  worn: string;
-  wornThumb: string;
+  /** the second photograph; absent on a line with one picture (puzzles) */
+  worn?: string;
+  wornThumb?: string;
   w: number;
   h: number;
   avg: string;
@@ -58,6 +59,7 @@ export default function ToteGallery({
   slug,
   price,
   heading = "h2",
+  line,
 }: {
   shots: ToteShot[];
   /** the category the cart line is filed under — the server re-prices by it */
@@ -66,7 +68,13 @@ export default function ToteGallery({
    *  `priceTbc`) */
   price: number | null;
   heading?: "h1" | "h2";
+  /** whose words (change 6: T-shirts and puzzles use this gallery). A NAME,
+   *  not the words object: the words carry small functions (alt texts), and
+   *  a server page cannot hand a function to this client component. */
+  line?: "tshirts" | "puzzles";
 }) {
+  const W = line === "tshirts" ? tshirtWords : line === "puzzles" ? puzzleWords : toteBags;
+  const noun = W.noun ?? "Tote bag";
   // the gallery opens /shop/totes, so there it carries the page's h1
   const H = heading;
 
@@ -157,7 +165,7 @@ export default function ToteGallery({
   const bagSold = !!bag && isSoldOut(slug, bag.id);
 
   return (
-    <section className="ap-tg" aria-labelledby="ap-tg-title">
+    <section className="ap-tg" aria-labelledby="ap-tg-title" data-frame={W.frame}>
       <div className="ap-tg__head">
         {/* no kicker since 2026-10-12 (client, change 4.pdf p10: «(TOTE
             BAGS)» circled, «սա հանենք») — the title and her paragraph are
@@ -167,7 +175,7 @@ export default function ToteGallery({
             series titles. The stylesheet makes them blocks with a DIRECT-CHILD
             selector: the runner nests a span per letter inside each line. */}
         <H className="ap-h2 ap-tg__title" id="ap-tg-title">
-          {toteBags.title.map((line, i) => (
+          {W.title.map((line, i) => (
             <Fragment key={line}>
               {/* A REAL SPACE BETWEEN THE LINES. Two block spans draw as two
                   lines with or without it, but the heading's TEXT did not:
@@ -183,7 +191,7 @@ export default function ToteGallery({
           ))}
         </H>
         <div className="ap-tg__copy">
-          {toteBags.copy.map((t) => (
+          {W.copy.map((t) => (
             <p className="ap-lede" key={t}>
               {t}
             </p>
@@ -198,7 +206,7 @@ export default function ToteGallery({
               priceTbc
             ) : (
               <>
-                <strong>{dram(price)}</strong> {toteBags.open.each}
+                <strong>{dram(price)}</strong> {W.open.each}
               </>
             )}
           </p>
@@ -215,7 +223,7 @@ export default function ToteGallery({
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-label={`Tote bag no. ${s.id}, ${priceText(price)} — open`}
+              aria-label={`${noun} no. ${s.id}, ${priceText(price)} — open`}
               onClick={(e) => show(i, e.currentTarget)}
             >
               <span className="ap-tg__shots">
@@ -224,7 +232,7 @@ export default function ToteGallery({
                   src={s.thumb}
                   srcSet={`${s.thumb} 700w, ${s.src} 1400w`}
                   sizes="(max-width: 860px) 100vw, 60vw"
-                  alt={`Tote bag no. ${s.id}, printed with Arpine Baroyan's Armenia stamp grid`}
+                  alt={W.alt ? W.alt.card(s.id) : `Tote bag no. ${s.id}, printed with Arpine Baroyan's Armenia stamp grid`}
                   width={s.w}
                   height={s.h}
                   loading={i < 2 ? undefined : "lazy"}
@@ -232,6 +240,7 @@ export default function ToteGallery({
                 />
                 {/* the reveal. alt="" on purpose: it is the SAME bag, and a
                     screen reader gains nothing from hearing it described twice */}
+                {s.worn && s.wornThumb && (
                 <img
                   className="ap-tg__worn"
                   src={s.wornThumb}
@@ -244,16 +253,19 @@ export default function ToteGallery({
                   decoding="async"
                   aria-hidden="true"
                 />
+                )}
               </span>
 
               <span className="ap-tg__say">
-                <span className="ap-tg__badges">
-                  {toteBags.badges.map((b) => (
-                    <span key={b}>{b}</span>
-                  ))}
-                </span>
+                {W.badges.length > 0 && (
+                  <span className="ap-tg__badges">
+                    {W.badges.map((b) => (
+                      <span key={b}>{b}</span>
+                    ))}
+                  </span>
+                )}
                 <strong>No. {s.id}</strong>
-                <em>{toteBags.series}</em>
+                {W.series && <em>{W.series}</em>}
               </span>
             </button>
           </li>
@@ -262,8 +274,8 @@ export default function ToteGallery({
 
       {/* aria-hidden: each card's own name already says it opens */}
       <p className="ap-tg__cue" aria-hidden>
-        <span className="ap-tg__cue-hover">{toteBags.cue}</span>
-        <span className="ap-tg__cue-touch">{toteBags.cueTouch}</span>
+        <span className="ap-tg__cue-hover">{W.cue}</span>
+        <span className="ap-tg__cue-touch">{W.cueTouch}</span>
       </p>
 
       {/* ---- the bag's window ------------------------------------------- */}
@@ -293,16 +305,16 @@ export default function ToteGallery({
           <div className="ap-tgq__box" ref={box}>
             <div className="ap-tgq__top">
               <div>
-                <p className="ap-kicker">{toteBags.series}</p>
+                {W.series && <p className="ap-kicker">{W.series}</p>}
                 {/* The cards say "No. 01" and so does this — no invented
                     name. The noun rides along for a screen reader only: the
                     dialog is NAMED by this heading, and "No. 01" alone does
                     not say what it is a number of. */}
                 <h2 className="ap-tgq__title" id="ap-tgq-title">
-                  <span className="ap-sr">Tote bag </span>No. {bag.id}
+                  <span className="ap-sr">{noun} </span>No. {bag.id}
                 </h2>
               </div>
-              <button ref={closeBtn} type="button" className="ap-tgq__x" onClick={close} aria-label={toteBags.open.close}>
+              <button ref={closeBtn} type="button" className="ap-tgq__x" onClick={close} aria-label={W.open.close}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 18L18 6M6 6l12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
@@ -321,25 +333,27 @@ export default function ToteGallery({
                   src={bag.thumb}
                   srcSet={`${bag.thumb} 700w, ${bag.src} 1400w`}
                   sizes="(max-width: 760px) 92vw, 46vw"
-                  alt={`Tote bag no. ${bag.id} held up, printed with Arpine Baroyan's Armenia stamp grid`}
+                  alt={W.alt ? W.alt.first(bag.id) : `Tote bag no. ${bag.id} held up, printed with Arpine Baroyan's Armenia stamp grid`}
                   width={bag.w}
                   height={bag.h}
                   loading="lazy"
                   decoding="async"
                 />
               </li>
+              {bag.worn && bag.wornThumb && (
               <li style={{ background: bag.avg }}>
                 <img
                   src={bag.wornThumb}
                   srcSet={`${bag.wornThumb} 700w, ${bag.worn} 1400w`}
                   sizes="(max-width: 760px) 92vw, 46vw"
-                  alt={`Tote bag no. ${bag.id} carried over the shoulder`}
+                  alt={W.alt ? W.alt.worn(bag.id) : `Tote bag no. ${bag.id} carried over the shoulder`}
                   width={bag.w}
                   height={bag.h}
                   loading="lazy"
                   decoding="async"
                 />
               </li>
+              )}
             </ul>
 
             <div className="ap-tgq__buy">
@@ -347,16 +361,17 @@ export default function ToteGallery({
                 <p className="ap-tgq__price">{priceText(price)}</p>
                 {/* the two facts the cards' badges already carry — the
                     lookbook caption's own words; nothing new is claimed here */}
-                <p className="ap-tgq__spec">{toteBags.badges.join(" · ")}</p>
+                {W.badges.length > 0 && <p className="ap-tgq__spec">{W.badges.join(" · ")}</p>}
+                {W.note && <p className="ap-tgq__spec">{W.note}</p>}
               </div>
               <div className="ap-tgq__act">
                 {/* reserves its line whether or not it has spoken, so the
                     button beside it never jumps */}
                 <p className="ap-tgq__added" role="status">
-                  {added ? toteBags.open.added : ""}
+                  {added ? W.open.added : ""}
                 </p>
                 <button type="button" className="ap-btn" onClick={() => buy(bag)} disabled={bagSold} data-sold={bagSold || undefined}>
-                  {bagSold ? "Sold out" : toteBags.open.add}
+                  {bagSold ? "Sold out" : W.open.add}
                 </button>
               </div>
             </div>

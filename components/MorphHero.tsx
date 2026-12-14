@@ -360,34 +360,25 @@ export default function MorphHero({
           yPercent: -50,
         });
       });
-      const lineSpacing = 76;
-      const tl = gsap.timeline({ delay: 0.4 });
+      // NO ROW ANY MORE (client, change 6.pdf p9, 2026-12-14: «էս շարքով
+      // մասը հանենք, անգաց թող կլորով սկսվի» — remove the row part, let it
+      // start straight with the circle). The cards used to snap into a line
+      // and wait 0.9 s before curling into the ring; they now fly from the
+      // scatter straight into the ring.
+      const tl = gsap.timeline({ delay: 0.3 });
       tl.to(cards, {
-        x: (i) => i * lineSpacing - (N * lineSpacing) / 2,
-        y: 0,
-        rotation: 0,
+        x: (i) => shape(i, 0, 0, 0).x,
+        y: (i) => shape(i, 0, 0, 0).y,
+        rotation: (i) => shape(i, 0, 0, 0).rot,
         scale: () => 1 / k,
         opacity: 1,
-        duration: 1.05,
+        duration: 1.35,
         ease: "power3.out",
-        stagger: 0.02,
-      })
-        .to(
-          cards,
-          {
-            x: (i) => shape(i, 0, 0, 0).x,
-            y: (i) => shape(i, 0, 0, 0).y,
-            rotation: (i) => shape(i, 0, 0, 0).rot,
-            duration: 1.25,
-            ease: "power2.inOut",
-            stagger: 0.015,
-            onComplete: () => {
-              introDone = true;
-            },
-          },
-          "+=0.9",
-        )
-        .to(introEl, { opacity: 1, duration: 0.8 }, "<0.35");
+        stagger: 0.015,
+        onComplete: () => {
+          introDone = true;
+        },
+      }).to(introEl, { opacity: 1, duration: 0.8 }, "<0.55");
 
       // ---- honest scroll in place of the virtual wheel ---------------------
       const st = ScrollTrigger.create({
@@ -529,6 +520,13 @@ export default function MorphHero({
         <div className="ap-mh__arc">
           <h1 className="ap-mh__title">{title}</h1>
           <p className="ap-mh__copy">{copy}</p>
+          {/* «SCROLL» UNDER THE ARC TOO (client, change 6.pdf p10,
+              2026-12-14: «սքրոլ գրենք, որ ջոկեն ստեղ էլ են սքրոլ անելու» —
+              write scroll, so people see they scroll here as well). The
+              intro's own word, so the two cues read as one. */}
+          <p className="ap-mh__cue ap-mh__cue--arc" aria-hidden="true">
+            {cue}
+          </p>
         </div>
       </div>
     </section>

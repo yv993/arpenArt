@@ -172,6 +172,49 @@ export default function EternalView({
     return () => mm.revert();
   }, []);
 
+  // ---- the hero's two cards follow the mouse a little (change 6.pdf p17,
+  // 2026-12-14: «մուկը վրեն պահելուց թող թեթև շարժվի») ---------------------
+  // Mouse only, motion gate only. Writes two numbers (-1..1) as CSS custom
+  // properties on the figure; eternal's cards read them through the
+  // individual `translate` property (change6.css), so the spread's own
+  // transform animation is never touched. One write per frame.
+  useEffect(() => {
+    const box = fig.current;
+    const head = box?.closest<HTMLElement>(".ap-ae__hero");
+    if (!box || !head) return;
+    const mq = window.matchMedia(`${FX_MEDIA} and (hover: hover) and (pointer: fine)`);
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    const paint = () => {
+      raf = 0;
+      box.style.setProperty("--ae-mx", x.toFixed(3));
+      box.style.setProperty("--ae-my", y.toFixed(3));
+    };
+    const ask = () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !mq.matches) return;
+      const r = head.getBoundingClientRect();
+      x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      ask();
+    };
+    const leave = () => {
+      x = 0;
+      y = 0;
+      ask();
+    };
+    head.addEventListener("pointermove", move);
+    head.addEventListener("pointerleave", leave);
+    return () => {
+      head.removeEventListener("pointermove", move);
+      head.removeEventListener("pointerleave", leave);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   // ---- every picture appears as it comes into view, each group its own way ---
   useReveal(root, TURNED, { duration: 1 });
   useReveal(root, UNFURL, { duration: 1 });

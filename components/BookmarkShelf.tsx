@@ -121,20 +121,9 @@ export default function BookmarkShelf({
             {bookmarkShelf.honest} <Link href="/contact">{bookmarkShelf.ask}</Link>
           </p>
         </div>
-        {back && (
-          <figure className="ap-bm__back">
-            <img
-              src={back.thumb}
-              srcSet={srcSet(back)}
-              sizes="(max-width: 640px) 72px, 112px"
-              alt={bookmarkShelf.backAlt}
-              width={back.w}
-              height={back.h}
-              style={{ background: back.avg }}
-            />
-            <figcaption>{bookmarkShelf.back}</figcaption>
-          </figure>
-        )}
+        {/* «The back of every bookmark» picture stood here and is REMOVED
+            (client, change 6.pdf p16, 2026-12-14: «հանենք էս հետի
+            կողմովը»). Each card still turns to show its back. */}
       </div>
 
       <ul className="ap-bm__all">

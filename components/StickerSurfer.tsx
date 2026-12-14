@@ -263,16 +263,48 @@ export default function StickerSurfer({
    *  Focus then starts on Close, the window's one live control. */
   const openSold = !!open && isSoldOut(slug, open.id);
 
+  // ---- a wheel turned over the lane's empty part goes to the grid ----------
+  // (client, change 6.pdf p21, 2026-12-14: «էս ազատ հատվածում սքրոլ անելուց
+  // իջնի ներքևի հատված, որտեղ բոլորը ուղղակի իրար տակ շարքերով դրված են, ոնց
+  // օրինակ մագնիսներն են»). Over a card the wheel still surfs the lane; over
+  // the empty ground, a turn DOWN skips the rest of the lane to the whole set.
+  // Mouse wheels only (a trackpad's tiny deltas surf, as before).
+  useEffect(() => {
+    const el = scene.current;
+    const grid = root.current?.querySelector<HTMLElement>(".ap-s3__all");
+    if (!live || !el || !grid) return;
+    let busy = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY <= 0 || e.ctrlKey) return;
+      const t = e.target as Element | null;
+      if (t?.closest(".ap-s3__card, .ap-s3__open, a, button")) return;
+      const top = grid.getBoundingClientRect().top + window.scrollY - 96;
+      if (top <= window.scrollY + 4) return;
+      e.preventDefault();
+      if (busy) return;
+      busy = window.setTimeout(() => (busy = 0), 900);
+      window.scrollTo({ top, behavior: "smooth" });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.clearTimeout(busy);
+    };
+  }, [live]);
+
   return (
     <section
       ref={root}
       className="ap-s3"
       data-live={live || undefined}
-      // the sticky scene's scroll room: one screen plus PIN_PER_CARD screens
-      // a card — the trigger's own `end`. quality.css reserves the same for
-      // 48 cards before hydration; this keeps it right for any count.
-      style={live ? { minHeight: `calc(100svh * ${1 + PIN_PER_CARD * N})` } : undefined}
     >
+      {/* THE LANE'S SCROLL ROOM IS ITS OWN BOX since change 6 (p21): the whole
+          set now follows the lane as a grid, and a sticky scene sticks to the
+          end of its containing block — inside the section it would have
+          covered the grid. One screen plus PIN_PER_CARD screens a card, the
+          trigger's own `end`; change6.css reserves the same for 48 cards
+          before hydration; this keeps it right for any count. */}
+      <div className="ap-s3__room" style={live ? { minHeight: `calc(100svh * ${1 + PIN_PER_CARD * N})` } : undefined}>
       {/* ---- the lane (live layer only) ---- */}
       <div className="ap-s3__scene" ref={scene} onPointerMove={onMove} onPointerLeave={onLeave}>
         <div className="ap-s3__head">
@@ -317,6 +349,7 @@ export default function StickerSurfer({
           {stickers3d.cue}
         </p>
       </div>
+      </div>
 
       {/* ---- the plain layer: all 48, openable and buyable without the lane */}
       <div className="ap-s3__plain">
@@ -342,6 +375,11 @@ export default function StickerSurfer({
             {stickers3d.cueTouch}
           </p>
         </div>
+        {/* the lane's own label for the grid that follows it (the head
+            above is the phone's and hides on the live layer) */}
+        <p className="ap-kicker ap-s3__all" id="ap-s3-all">
+          {stickers3d.all}
+        </p>
         <ul className="ap-s3__grid">
           {shots.map((s) => (
             <li key={s.id}>
