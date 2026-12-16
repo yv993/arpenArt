@@ -4,9 +4,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { add, dram, unit } from "@/lib/cart";
+import { add, dram } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { categories, hrefOf, isSoldOut, priceTbc, withheldArt } from "@/lib/content";
+import { categories, hrefOf, isSoldOut, priceFor, priceTbc, withheldArt } from "@/lib/content";
 import dynamic from "next/dynamic";
 import { puzzles } from "@/lib/puzzles";
 import { layout, type Rect } from "@/lib/puzzleLayout";
@@ -27,7 +27,6 @@ import { lastKeys, scriptFocus, seedPointer } from "@/lib/modality";
 const Puzzle = dynamic(() => import("./Puzzle"), { ssr: false });
 
 /** one card's price, from the catalogue — null when Arpine confirms it */
-const CARD_PRICE = unit("postcards");
 /** the postcards page, through the one place that builds a category's link */
 const POSTCARDS_HREF = hrefOf(categories.find((c) => c.slug === "postcards")!);
 
@@ -793,6 +792,8 @@ export default function Cloud({
   const [added, setAdded] = useState(false);
   /** the open picture is not sold as a postcard — see the buy row below */
   const notACard = !!chosen && !!withheldArt.postcards?.includes(chosen);
+  // the card's own price, else the single card's, else the line's
+  const cardPrice = priceFor("postcards", chosen, "Single card");
   /** SOLD OUT (readiness #25, 2026-11-01): the open picture's single card is
    *  listed in content.ts `soldOut` — by its number, or "Single card" for
    *  every card. Unlike `notACard` the price and the button STAY, the button
@@ -1984,11 +1985,11 @@ export default function Cloud({
                   stays. */}
               {!notACard && (
                 <p className="ap-cloud__price">
-                  {CARD_PRICE === null ? (
+                  {cardPrice === null ? (
                     priceTbc
                   ) : (
                     <>
-                      <strong>{dram(CARD_PRICE)}</strong> <span>a card</span>
+                      <strong>{dram(cardPrice)}</strong> <span>a card</span>
                     </>
                   )}
                 </p>

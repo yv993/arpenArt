@@ -4,9 +4,8 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Form
 import Turnstile, { turnstileToken } from "@/components/Turnstile";
 
 /** What every admin form action answers: a sentence to show, good or bad.
- *  `codes` carries recovery codes, shown once. `link` a setup link, shown
- *  once to the owner who made it. */
-export type FormState = { ok?: string; error?: string; codes?: string[]; link?: string; at?: number };
+ *  `link` a setup link, shown once to the owner who made it. */
+export type FormState = { ok?: string; error?: string; link?: string; at?: number };
 
 /** true once the page's script runs. A form sent before that would go to the
  *  server as a plain post, which OpenNext on Workers answers with an error
@@ -90,18 +89,13 @@ export function ActionForm({
   useEffect(() => {
     if (!state.ok) return;
     if (reset) ref.current?.reset();
-    // a setup link or recovery codes are shown once: never reload them away
-    if (state.link || state.codes) return;
+    // a setup link is shown once: never reload it away
+    if (state.link) return;
     // Load the page again so it shows what is now true, and carry the
     // sentence over to <Flash>. A full load, not revalidatePath or
     // router.refresh(): on Workers/OpenNext both sometimes left the page
     // unchanged although the change was saved.
-    try {
-      sessionStorage.setItem(FLASH, state.ok);
-    } catch {
-      // storage off: the page still reloads, without the sentence
-    }
-    window.location.reload();
+    reloadWith(state.ok);
   }, [state, reset]);
   return (
     <form
@@ -147,12 +141,21 @@ export function ActionForm({
           <input readOnly value={state.link} onFocus={(e) => e.currentTarget.select()} aria-label="Setup link" />
         </div>
       ) : null}
-      {state.codes ? <RecoveryCodes codes={state.codes} /> : null}
     </form>
   );
 }
 
 const FLASH = "adm-flash";
+
+/** Loads the page again and shows `text` at its top once (<Flash>). */
+export function reloadWith(text: string) {
+  try {
+    sessionStorage.setItem(FLASH, text);
+  } catch {
+    // storage off: the page still reloads, without the sentence
+  }
+  window.location.reload();
+}
 
 /** The sentence of the last saved change, shown once after the reload. */
 export function Flash() {
@@ -173,22 +176,4 @@ export function Flash() {
       {text}
     </p>
   ) : null;
-}
-
-export function RecoveryCodes({ codes }: { codes: string[] }) {
-  return (
-    <div className="adm-once">
-      <p>
-        <strong>Your recovery codes.</strong> Each one opens the panel once if you lose your phone. Write them on paper
-        or save them in a password manager now: they are not shown again.
-      </p>
-      <ol className="adm-codes">
-        {codes.map((c) => (
-          <li key={c}>
-            <code>{c}</code>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }

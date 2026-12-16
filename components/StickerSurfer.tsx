@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { honestLine, isSoldOut, priceTbc, stickers3d } from "@/lib/content";
+import { honestLine, isSoldOut, itemNames, priceFor, priceTbc, stickers3d } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
 import { loopTab } from "@/lib/tabLoop";
@@ -417,8 +417,8 @@ export default function StickerSurfer({
             <img className="ap-s3__bigimg" src={open.src} alt={`3D sticker no. ${open.id} by Arpine Baroyan`} />
             <div className="ap-s3__meta">
               <p className="ap-kicker">{stickers3d.open.series}</p>
-              <p className="ap-s3__bigno">No. {open.id}</p>
-              <p className="ap-s3__bigprice">{priceText(price)}</p>
+              <p className="ap-s3__bigno">{itemNames["3d-stickers"]?.[open.id] ?? `No. ${open.id}`}</p>
+              <p className="ap-s3__bigprice">{priceText(priceFor("3d-stickers", open.id))}</p>
               <button
                 type="button"
                 className="ap-btn"

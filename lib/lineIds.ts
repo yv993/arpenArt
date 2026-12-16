@@ -1,5 +1,5 @@
 import artworks from "./artworks.json";
-import products from "./products.json";
+import { wholeRoll } from "./catalogue";
 import { categories, ownItemMedia, ownItemWord, scarfDesigns } from "./content";
 
 // WHICH ITEM IDS A LINE CAN NAME — one copy, read by /api/order (which
@@ -13,26 +13,22 @@ import { categories, ownItemMedia, ownItemWord, scarfDesigns } from "./content";
 // other page must not.
 
 type Shot = { id: string };
-const P = products as unknown as Record<string, Shot[]>;
 const artIds = new Set((artworks as unknown as Shot[]).map((a) => a.id));
 
 /** The ids an OWN-ITEM line (ownItemWord) may name — its own roll, never the
  *  57 illustrations: the scarves' three designs, the four tote bags
- *  (ownItemMedia), the magnets', keychains' and 3D stickers' photographs. */
-const ownIds = new Map(
-  categories
-    .filter((c) => ownItemWord[c.slug])
-    .map((c) => [
-      c.slug,
-      new Set(
-        c.slug === "scarves"
-          ? scarfDesigns.designs.map((d) => d.id)
-          : (P[ownItemMedia[c.slug] ?? c.media] ?? []).map((s) => s.id),
-      ),
-    ]),
-);
+ *  (ownItemMedia), the magnets', keychains' and 3D stickers' photographs.
+ *  Read on each call, not once: the admin panel adds and hides items
+ *  (lib/catalogue.ts); a hidden item still counts, it is sold out. */
+function ownIds(slug: string): Set<string> | undefined {
+  const c = categories.find((x) => x.slug === slug);
+  if (!c || !ownItemWord[slug]) return undefined;
+  return new Set(
+    slug === "scarves" ? scarfDesigns.designs.map((d) => d.id) : wholeRoll(ownItemMedia[slug] ?? c.media).map((s) => s.id),
+  );
+}
 
 /** true when `art` names an item of this line: an own-item line's id in its
  *  own roll, any other line's id among the 57 illustrations */
 export const nameable = (slug: string, art: string) =>
-  ownItemWord[slug] ? !!ownIds.get(slug)?.has(art) : artIds.has(art);
+  ownItemWord[slug] ? !!ownIds(slug)?.has(art) : artIds.has(art);

@@ -10,6 +10,7 @@ import products from "@/lib/products.json";
 import artworks from "@/lib/artworks.json";
 import TextFX from "@/components/TextFX";
 import { pageMeta, shopDescription } from "@/lib/seo";
+import { catalogue } from "@/lib/server/catalogue";
 
 type Shot = { id: string; src: string; thumb: string; w: number; h: number; alpha: boolean; avg: string };
 type Art = { id: string; src: string; thumb: string; w: number; h: number; avg: string };
@@ -24,7 +25,9 @@ const ART = artworks as Art[];
 // on 2026-11-04).
 export const metadata: Metadata = pageMeta({ title: "Shop", description: shopDescription, path: "/shop" });
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   // «Yerevan, Dilijan and Garni», from the towns that have shops
   const names = towns.map((t) => t.town);
   const townList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join("");

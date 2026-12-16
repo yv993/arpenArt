@@ -10,12 +10,14 @@ import {
   itemWords,
   ownItemMedia,
   ownItemWord,
+  priceFor,
   priceTbcMid,
   scarfDesigns,
   stickerSheets,
   type Category,
 } from "@/lib/content";
 import { nameable } from "@/lib/lineIds";
+import { catalogue } from "@/lib/server/catalogue";
 import { ART_MAX, CAT_MAX, MAX_QTY, orderLine, qtyOf, VARIANT_MAX } from "@/lib/lineRules";
 import { lineWords, soldOutSay } from "@/lib/lineWords";
 import { origin as site } from "@/lib/site";
@@ -62,20 +64,6 @@ const REF_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // (variantsOf, orderLine) and lib/lineIds.ts (nameable) since review O7
 // (2026-11-13): the cart reads the stored lines through the same code, so
 // what it shows and counts is what this route records.
-
-/** Unit price in dram for one line (readiness #7). A variant with its own
- *  entry in `variants.prices` costs that; null there means the price is not on
- *  the site and Arpine confirms it by reply — such a line is never counted in
- *  a total. No entry: the category's `from`. Read through a cast so this file
- *  compiles before and after `prices` joins the Category type. */
-function priceOf(cat: Category, variant: string | null): number | null {
-  const prices = (cat.variants as { prices?: Record<string, number | null> } | undefined)?.prices;
-  if (variant && prices && Object.prototype.hasOwnProperty.call(prices, variant)) {
-    const p = prices[variant];
-    return typeof p === "number" && Number.isFinite(p) ? p : null;
-  }
-  return cat.from;
-}
 
 /** THE PICTURE THE BUYER CHOSE, as an absolute link for the order mail
  *  (readiness #26 — the mail named items by number only). The same
@@ -175,6 +163,9 @@ export async function POST(req: Request) {
   const deadline = deadlineOf(maxDuration);
   const gate = await intake(req, { bucket: "order", busy: "Too many requests. Try again shortly.", site });
   if (gate.res) return gate.res;
+  // prices, names and sold-out items as the admin panel left them; fresh, so
+  // an order never gets a price or an item from a minute ago
+  await catalogue({ fresh: true });
   const { body, ip } = gate;
 
   // honeypot — accept, then quietly drop
@@ -245,7 +236,7 @@ export async function POST(req: Request) {
         art,
         variant,
         qty,
-        unit: priceOf(cat, variant),
+        unit: priceFor(cat.slug, art, variant),
         sum: null,
         picture: pictureOf(cat, art, variant),
         page: site + hrefOf(cat),

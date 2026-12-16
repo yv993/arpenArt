@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { bookmarkShelf, isSoldOut, priceTbc } from "@/lib/content";
+import { bookmarkShelf, isSoldOut, priceFor, priceTbc } from "@/lib/content";
 import { add, dram, read, subscribe } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
@@ -155,7 +155,7 @@ export default function BookmarkShelf({
                     words, as on the magnets: 25 identical «Add to cart» could
                     not be told apart in a screen reader's list of buttons */}
                 <div className="ap-bm__row">
-                  {price !== null && <span className="ap-bm__price">{dram(price)}</span>}
+                  {priceFor("bookmarks", s.id) !== null && <span className="ap-bm__price">{dram(priceFor("bookmarks", s.id) as number)}</span>}
                   <button
                     type="button"
                     className="ap-btn ap-bm__add"

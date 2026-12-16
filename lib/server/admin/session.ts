@@ -4,7 +4,9 @@ import type { Client } from "pg";
 import { address, inTransaction } from "../db";
 import { clientIp } from "../intake";
 import { adminSecretOk, newToken, sha256 } from "./crypto";
+import { adminEmails, emailAllowed } from "./invites";
 import type { Role } from "./rules";
+import { origin } from "@/lib/site";
 
 // ============================================================================
 // WHO IS SIGNED IN TO THE ADMIN PANEL.
@@ -18,11 +20,13 @@ import type { Role } from "./rules";
 //    arrived without the cookie and showed the sign-in form to someone who
 //    was signed in.
 //  · TWO KINDS OF SESSION: "half" after a right password (10 minutes, opens
-//    only the code step), "full" after the authenticator code. Every page and
+//    only the code step), "full" after the code sent by email. Every page and
 //    every action asks for a full one again — a layout check alone does not
 //    guard a server action.
 //  · A FULL SESSION ENDS after 12 hours unused, and after 7 days in any case.
-//  · OFF unless a database and ADMIN_SECRET are both configured.
+//  · ONLY THE EMAILS IN ADMIN_EMAILS: an account whose email leaves the list
+//    is signed out on its next click.
+//  · OFF unless a database, ADMIN_SECRET and ADMIN_EMAILS are all configured.
 // ============================================================================
 
 export const COOKIE = process.env.NODE_ENV === "production" ? "__Host-ap_admin" : "ap_admin";
@@ -51,9 +55,17 @@ export async function db<T>(work: (c: Client) => Promise<T>): Promise<T> {
   return r.value;
 }
 
-/** the panel works only with a database and ADMIN_SECRET */
+/** the panel works only with a database, ADMIN_SECRET and ADMIN_EMAILS */
 export async function adminOn(): Promise<boolean> {
-  return adminSecretOk() && !!(await address());
+  return adminSecretOk() && adminEmails().length > 0 && !!(await address());
+}
+
+/** the address emailed links are written for: the configured https site,
+ *  else the host this request came to (a developer's computer) */
+export async function linkBase(): Promise<string> {
+  if (origin.startsWith("https://")) return origin;
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:4000"}`;
 }
 
 /** the visitor's address, as the public routes read it */
@@ -108,7 +120,7 @@ export async function currentAdmin(): Promise<AdminUser | null> {
       [hash, IDLE_H],
     );
     const row = r.rows[0];
-    if (!row) return null;
+    if (!row || !emailAllowed(row.email)) return null;
     if (row.full && Date.now() - new Date(row.last_seen_at).getTime() > SEEN_EVERY_MS) {
       await c.query("UPDATE admin_sessions SET last_seen_at = now() WHERE id = $1", [row.sid]);
     }
@@ -167,8 +179,7 @@ export type EventKind =
   | "logout"
   | "setup"
   | "password"
-  | "recovery_used"
-  | "recovery_new"
+  | "code_sent"
   | "invite"
   | "role"
   | "disable"

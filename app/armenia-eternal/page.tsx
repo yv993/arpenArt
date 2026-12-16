@@ -11,6 +11,7 @@ import { pageMeta } from "@/lib/seo";
 // her art as the link preview (scripts/eternal.mjs: three of her cards on the
 // navy runner) — imported, so its URL carries a content hash and its real size
 import og from "./armenia-eternal-og.jpg";
+import { catalogue } from "@/lib/server/catalogue";
 
 // ============================================================================
 // /armenia-eternal — THE COLLECTION'S OWN PAGE (client, change 5.pdf p9 +
@@ -33,7 +34,9 @@ export const metadata: Metadata = pageMeta({
   image: { url: og.src, width: og.width, height: og.height, type: "image/jpeg", alt: armeniaEternal.alt.og },
 });
 
-export default function Page() {
+export default async function Page() {
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   const url = origin + hrefOf(cat);
   // A COLLECTION, NOT A PRODUCT: CollectionPage with the pieces as an
   // ItemList — name and picture each, and NO Offer while every price is

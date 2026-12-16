@@ -62,6 +62,9 @@ export default {
     if (site.hostname.startsWith("www.") && url.hostname === site.hostname.slice(4)) {
       return Response.redirect(`${site.origin}${pathname}${url.search}`, 308);
     }
+    // PICTURES UPLOADED IN THE ADMIN PANEL (lib/server/media.ts): R2 only,
+    // never the deploy's files. Named by their content, so cached for a year.
+    if (UPLOAD.test(pathname)) return serveUpload(request, env, ctx, url, pathname.slice(1));
     // "/studio/film-01.mp4": a folder, then at least one more character. The
     // pages /cart and /stories share a folder's name and are not matched.
     const slash = pathname.indexOf("/", 1);
@@ -71,6 +74,28 @@ export default {
     return nextSite.fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
+
+const UPLOAD = /^\/uploads\/[0-9a-f]{32}(-sm)?\.(webp|jpg|png)$/;
+const UPLOAD_HEADERS: [string, string][] = [
+  ["cache-control", "public, max-age=31536000, immutable"],
+  ["x-content-type-options", "nosniff"],
+];
+
+async function serveUpload(request: Request, env: Env, ctx: ExecutionContext, url: URL, key: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
+  const copy = `${url.origin}/__r2/${key}`;
+  if (request.method === "GET") {
+    try {
+      const hit = await fromEdge(request, copy);
+      if (hit) return withHeaders(hit, UPLOAD_HEADERS);
+    } catch (err) {
+      console.warn(`the edge cache failed for /${key}; asking R2`, err);
+    }
+  }
+  const res = await fromR2(request, env.MEDIA, key);
+  if (!res) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  return withHeaders(request.method === "GET" ? keep(ctx, env.MEDIA, copy, key, res) : res, UPLOAD_HEADERS);
+}
 
 async function serveFile(
   request: Request,

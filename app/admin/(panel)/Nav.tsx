@@ -7,6 +7,7 @@ const ALL = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/messages", label: "Messages" },
+  { href: "/admin/products", label: "Products" },
   { href: "/admin/team", label: "Team", owner: true },
   { href: "/admin/activity", label: "Activity", owner: true },
   { href: "/admin/account", label: "My account" },

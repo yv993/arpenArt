@@ -4,6 +4,7 @@ import HomeView from "@/components/HomeView";
 import TextFX from "@/components/TextFX";
 import { pageMeta, siteDescription, siteJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
+import { catalogue } from "@/lib/server/catalogue";
 
 // the canonical resolves against metadataBase (lib/site.ts) — written on
 // every indexable page so a shared or tracked URL always points home; the
@@ -17,7 +18,9 @@ export const metadata: Metadata = pageMeta({ description: siteDescription, path:
 // the placeholder phone stays out) with absolute URLs from lib/site.ts.
 const jsonLd = siteJsonLd();
 
-export default function Page() {
+export default async function Page() {
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   return (
     <>
       <Chrome />

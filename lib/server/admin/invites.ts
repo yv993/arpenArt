@@ -4,10 +4,11 @@ import type { Role } from "./rules";
 
 // ============================================================================
 // SETUP LINKS. A new admin, or one who lost their password, gets a one-time
-// link to /admin/setup. There they choose their own password and set up the
-// authenticator, so no password ever travels by email or chat. The link
-// works once, for 48 hours; a newer link for the same email cancels the
-// older ones. Only the token's SHA-256 is stored.
+// link to /admin/setup. There they choose their own password, so no password
+// ever travels by email or chat. An owner's invite works for 48 hours; a link
+// a person asks for themselves (/admin/setup, by email) for 1 hour. A newer
+// link for the same email cancels the older ones. Only the token's SHA-256 is
+// stored.
 //
 // Imports nothing from Next.js: scripts/admin-invite.ts uses it from a
 // terminal too.
@@ -20,10 +21,27 @@ export const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 export const cleanName = (v: unknown) =>
   (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f@]/g, "").trim().slice(0, 40) : "");
 
+/** THE ONLY EMAILS THAT MAY EVER SIGN IN: ADMIN_EMAILS, a comma list. An
+ *  account or invite for any other email does nothing. Empty or unset, the
+ *  panel is off: nobody at all. */
+export const adminEmails = (): string[] =>
+  (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => cleanEmail(e))
+    .filter(emailOk);
+
+/** "y…@gmail.com": enough to tell which inbox, no more */
+export const maskEmail = (email: string) => {
+  const [name, host] = email.split("@");
+  return `${name.slice(0, 1)}…@${host}`;
+};
+
+export const emailAllowed = (email: string) => !!email && adminEmails().includes(cleanEmail(email));
+
 /** Saves a new invite and returns the path to send, "/admin/setup?token=…". */
 export async function createInvite(
   c: Client,
-  o: { email: string; name: string; role: Role; createdById: number | null },
+  o: { email: string; name: string; role: Role; createdById: number | null; hours?: number },
 ): Promise<string> {
   const token = newToken();
   // one live link per email: an older one still lying in an inbox stops working
@@ -31,14 +49,10 @@ export async function createInvite(
   await c.query(
     `INSERT INTO admin_invites (token_hash, email, name, role, created_by_id, expires_at)
      VALUES ($1, $2, $3, $4, $5, now() + make_interval(hours => $6))`,
-    [await sha256(token), o.email, o.name, o.role, o.createdById, INVITE_HOURS],
+    [await sha256(token), o.email, o.name, o.role, o.createdById, o.hours ?? INVITE_HOURS],
   );
   return `/admin/setup?token=${encodeURIComponent(token)}`;
 }
-
-/** what the setup page seals a new authenticator key for, so a key sealed
- *  for one invite cannot be replayed on another */
-export const setupPurpose = (inviteId: number) => `setup:${inviteId}`;
 
 export type LiveInvite = { id: number; email: string; name: string; role: Role; existing: boolean };
 

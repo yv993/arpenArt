@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
-import { honestLine, isSoldOut, priceTbc, puzzleWords, toteBags, tshirtWords } from "@/lib/content";
+import { honestLine, isSoldOut, priceFor, priceTbc, puzzleWords, toteBags, tshirtWords } from "@/lib/content";
 
 // ============================================================================
 // TOTE GALLERY — the four designs in a row; the one you point at opens and the
@@ -223,7 +223,7 @@ export default function ToteGallery({
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-label={`${noun} no. ${s.id}, ${priceText(price)} — open`}
+              aria-label={`${noun} no. ${s.id}, ${priceText(priceFor(slug, s.id))} — open`}
               onClick={(e) => show(i, e.currentTarget)}
             >
               <span className="ap-tg__shots">
@@ -358,7 +358,7 @@ export default function ToteGallery({
 
             <div className="ap-tgq__buy">
               <div className="ap-tgq__facts">
-                <p className="ap-tgq__price">{priceText(price)}</p>
+                <p className="ap-tgq__price">{priceText(priceFor(slug, bag.id))}</p>
                 {/* the two facts the cards' badges already carry — the
                     lookbook caption's own words; nothing new is claimed here */}
                 {W.badges.length > 0 && <p className="ap-tgq__spec">{W.badges.join(" · ")}</p>}

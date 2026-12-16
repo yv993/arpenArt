@@ -41,3 +41,6 @@ scratchpad/*-match.json
 .wrangler/
 cloudflare/worker-configuration.d.ts
 .dev.vars*
+
+# pictures uploaded in the admin panel on a developer computer (lib/server/media.ts)
+/.uploads-dev/

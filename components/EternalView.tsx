@@ -757,7 +757,7 @@ export default function EternalView({
                 data-sold={sold || undefined}
                 aria-disabled={sold || undefined}
               >
-                {sold ? "Sold out" : added === p.id ? T.added : `${T.add} — ${priceText(unitOf({ cat: ETERNAL, variant: eternalKinds.sc.one }))}`}
+                {sold ? "Sold out" : added === p.id ? T.added : `${T.add} — ${priceText(unitOf({ cat: ETERNAL, art: p.id, variant: eternalKinds.sc.one }))}`}
                 <span className="ap-sr">: {nameOf(p)}</span>
               </button>
             );
@@ -815,7 +815,7 @@ export default function EternalView({
 
             <div className="ap-tgq__buy">
               <div className="ap-tgq__facts">
-                <p className="ap-tgq__price">{priceText(unitOf({ cat: ETERNAL, variant: eternalKinds.ru.one }))}</p>
+                <p className="ap-tgq__price">{priceText(unitOf({ cat: ETERNAL, art: strip.id, variant: eternalKinds.ru.one }))}</p>
               </div>
               <div className="ap-tgq__act">
                 <p className="ap-tgq__added" role="status">

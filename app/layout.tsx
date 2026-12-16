@@ -4,7 +4,9 @@ import localFont from "next/font/local";
 import { brand } from "@/lib/content";
 import { indexable, origin } from "@/lib/site";
 import { ogBase, searchVerification, siteDescription as description, siteTitle } from "@/lib/seo";
+import CatalogueSync from "@/components/CatalogueSync";
 import Foot from "@/components/Foot";
+import { catalogue } from "@/lib/server/catalogue";
 import "./globals.css";
 // the order, contact and sign-in forms' sheet, global since 2026-11-01: as a
 // per-component import it was a chunk the first client navigation to /cart,
@@ -139,7 +141,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // the shop as the admin panel left it, for this page and for the browser
+  const edits = await catalogue();
   // No `js` class script here on purpose: writing one would change <html>
   // between the server render and hydration. The stylesheet gates its pinned
   // sections on `@media (scripting: enabled)` instead, which costs nothing and
@@ -236,12 +240,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="ap-skip" href="#content">
           Skip to content
         </a>
-        <main id="main">{children}</main>
-        {/* The footer lives OUTSIDE main on purpose: the motion reveal fixes
+        <CatalogueSync edits={edits}>
+          <main id="main">{children}</main>
+          {/* The footer lives OUTSIDE main on purpose: the motion reveal fixes
             it beneath the page and lets main (opaque, z-raised) lift off it
             like a curtain. Inside main, a fixed footer could never sit
             behind main's own background — stacking contexts forbid it. */}
-        <Foot />
+          <Foot />
+        </CatalogueSync>
         {/* The TextFX runner is mounted by EVERY PAGE, not here: loading.tsx
             makes each route a Suspense boundary, and a layout effect fires
             before that boundary hydrates — the runner would split headings
