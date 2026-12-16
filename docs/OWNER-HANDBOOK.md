@@ -2,9 +2,18 @@
 
 For **Arpine** (the artist, who owns the shop) and **Vardan** (the developer).
 
-Arpine cannot change the site herself yet: there is no admin page. Every change is a short
-message to the developer, then a deploy. This page says what to send and where the developer
-makes each change.
+**The people allowed into the admin panel can change much of the shop themselves**, in the admin panel at
+www.arpenart.com/admin → **Products** (see `docs/ADMIN.md`, "Products"):
+
+- a line's name, short text, price, option prices, cover picture, and On sale / Available soon;
+- an item's name, own price, picture, sold out, hidden;
+- new magnets, bookmarks and 3D stickers.
+
+The change shows on the site within about a minute, with no deploy. A change made in the panel
+**wins over the value in the code** below, until someone presses **Back to original**.
+
+Everything else is still a short message to the developer, then a deploy. This page says what
+to send and where the developer makes each change.
 
 ---
 
@@ -39,8 +48,10 @@ Prices are in Armenian dram (֏).
 - An option whose entry is **`null`** is never added to any total. The cart and the order email
   show it as **"Price in Arpine's reply"** (`priceTbc` in `lib/content.ts`). The postcard
   **"Full series set"** is like this until she gives its price.
-- The server re-prices every order from this file. A price in the visitor's browser is never
-  trusted.
+- An item can also have its **own price**, set in the admin panel. The order is: the item's own
+  price, then the option's price, then the line's price.
+- The server re-prices every order from this file plus the admin panel's changes. A price in the
+  visitor's browser is never trusted.
 
 **Send pictures as files, not through WhatsApp or Instagram.** Use email attachments or a Drive
 folder. Chat apps shrink the image.

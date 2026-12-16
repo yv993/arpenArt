@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Draggable } from "gsap/Draggable";
-import { honestLine, isSoldOut, priceTbc, stickerSheets } from "@/lib/content";
+import { honestLine, isSoldOut, priceFor, priceTbc, stickerSheets } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
@@ -426,7 +426,7 @@ export default function StickerFolders({
               <div className="ap-sf__buy">
                 <p className="ap-sf__price" id={`sf-price-${sheet.id}`}>
                   <span className="ap-sf__pname">{sheet.name}</span>
-                  <strong>{priceText(price)}</strong>
+                  <strong>{priceText(priceFor("stickers", null, sheet.name))}</strong>
                 </p>
                 <button
                   type="button"
@@ -475,7 +475,7 @@ export default function StickerFolders({
               disabled={bigSold}
               data-sold={bigSold || undefined}
             >
-              {bigSold ? "Sold out" : <>{stickerSheets.add} — {priceText(price)}</>}
+              {bigSold ? "Sold out" : <>{stickerSheets.add} — {priceText(priceFor("stickers", null, bigSheet.name))}</>}
             </button>
           }
         />

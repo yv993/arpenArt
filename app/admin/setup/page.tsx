@@ -1,15 +1,13 @@
 import Link from "next/link";
-import qrcode from "qrcode-generator";
-import { newTotpKey, otpauthUri, seal } from "@/lib/server/admin/crypto";
-import { findInvite, setupPurpose } from "@/lib/server/admin/invites";
+import { emailAllowed, findInvite } from "@/lib/server/admin/invites";
 import { adminOn, db } from "@/lib/server/admin/session";
+import { turnstileOn } from "@/lib/server/intake";
+import { ActionForm, Flash } from "../ui";
+import { requestLink } from "./actions";
 import SetupForm from "./SetupForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Set up your account" };
-
-/** the key in groups of four, easier to type into an app by hand */
-const grouped = (key: string) => key.match(/.{1,4}/g)?.join(" ") ?? key;
 
 export default async function Setup({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   if (!(await adminOn())) {
@@ -21,27 +19,41 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
     );
   }
   const token = String((await searchParams).token ?? "");
-  const invite = await db((c) => findInvite(c, token));
-  if (!invite) {
+  // no link: ask for one by email (the first time, or a forgotten password)
+  if (!token) {
     return (
       <div className="adm-card adm-card--narrow">
-        <h1>This link does not work</h1>
-        <p>It has expired (links last 48 hours) or it was already used. Ask the owner for a new one.</p>
-        <p>
-          <Link href="/admin/login">Go to sign in</Link>
+        <h1>Set up or reset your password</h1>
+        <Flash />
+        <p className="adm-hint">
+          The first time, or if you forgot your password: write your email. If it may use the admin, we send it a link
+          to choose your password.
+        </p>
+        <ActionForm action={requestLink} submit="Send me a link" turnstile={turnstileOn() ? "admin_link" : undefined}>
+          <label className="adm-field">
+            <span>Email</span>
+            <input name="email" type="email" autoComplete="username" autoFocus required maxLength={200} />
+          </label>
+        </ActionForm>
+        <p className="adm-hint">
+          <Link href="/admin/login">Back to sign in</Link>
         </p>
       </div>
     );
   }
-
-  // a fresh key on every load; it is saved only when a code made from it is
-  // typed back, so an abandoned page leaves nothing behind
-  const key = newTotpKey();
-  const sealed = await seal(key, setupPurpose(invite.id));
-  const qr = qrcode(0, "M");
-  qr.addData(otpauthUri(invite.email, key));
-  qr.make();
-  const svg = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+  const invite = await db((c) => findInvite(c, token));
+  // a link for an email outside ADMIN_EMAILS looks like any dead link
+  if (!invite || !emailAllowed(invite.email)) {
+    return (
+      <div className="adm-card adm-card--narrow">
+        <h1>This link does not work</h1>
+        <p>It has expired or it was already used.</p>
+        <p>
+          <Link href="/admin/setup">Get a new link</Link> · <Link href="/admin/login">Go to sign in</Link>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="adm-card adm-card--narrow">
@@ -49,20 +61,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
       <p className="adm-hint">
         Account: <strong>{invite.email}</strong> ({invite.role === "owner" ? "owner" : "helper"})
       </p>
-      <SetupForm token={token} sealedKey={sealed} name={invite.name} existing={invite.existing}>
-        <ol className="adm-steps">
-          <li>
-            Install an authenticator app on your phone, like <strong>Google Authenticator</strong> or{" "}
-            <strong>Microsoft Authenticator</strong>.
-          </li>
-          <li>
-            In the app, add an account and scan this code:
-            <div className="adm-qr" dangerouslySetInnerHTML={{ __html: svg }} />
-            Can&apos;t scan? Choose &quot;enter a setup key&quot; and type: <code className="adm-key">{grouped(key)}</code>
-          </li>
-          <li>Write the 6-digit code the app now shows for ArpenArt.</li>
-        </ol>
-      </SetupForm>
+      <SetupForm token={token} name={invite.name} existing={invite.existing} />
     </div>
   );
 }

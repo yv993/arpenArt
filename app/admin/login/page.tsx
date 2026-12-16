@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { maskEmail } from "@/lib/server/admin/invites";
 import { adminOn, currentAdmin } from "@/lib/server/admin/session";
 import { turnstileOn } from "@/lib/server/intake";
-import { ActionForm, ReadyButton } from "../ui";
-import { codeStep, passwordStep, startOver } from "./actions";
+import { ActionForm, Flash, ReadyButton } from "../ui";
+import { codeStep, passwordStep, resendCode, startOver } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in" };
@@ -22,8 +24,12 @@ export default async function Login() {
   if (me) {
     return (
       <div className="adm-card adm-card--narrow">
-        <h1>One more step</h1>
-        <p>Open your authenticator app and write the 6-digit code for ArpenArt.</p>
+        <h1>Check your email</h1>
+        <Flash />
+        <p>
+          We sent a 6-digit code to <strong>{maskEmail(me.email)}</strong>. It works for 10 minutes. Not there? Look in
+          the spam folder.
+        </p>
         <ActionForm action={codeStep} submit="Sign in">
           <label className="adm-field">
             <span>Code</span>
@@ -33,12 +39,12 @@ export default async function Login() {
               autoComplete="one-time-code"
               autoFocus
               required
-              maxLength={20}
+              maxLength={12}
               placeholder="123456"
             />
           </label>
-          <p className="adm-hint">Lost your phone? Write one of your recovery codes instead (like k7m2p-x9q4r).</p>
         </ActionForm>
+        <ActionForm action={resendCode} submit="Send a new code" className="adm-form adm-again" />
         <form action={startOver}>
           <ReadyButton>Start again with another account</ReadyButton>
         </form>
@@ -59,7 +65,9 @@ export default async function Login() {
           <input name="password" type="password" autoComplete="current-password" required maxLength={200} />
         </label>
       </ActionForm>
-      <p className="adm-hint">Forgot your password? Ask the owner for a new setup link.</p>
+      <p className="adm-hint">
+        First time here, or forgot your password? <Link href="/admin/setup">Get a link to set it</Link>.
+      </p>
     </div>
   );
 }

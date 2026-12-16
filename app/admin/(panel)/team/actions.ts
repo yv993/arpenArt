@@ -1,12 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import type { Client } from "pg";
 import { clean } from "@/lib/server/intake";
 import { resendOn, sendMail, senderVerified } from "@/lib/server/mail";
-import { cleanEmail, cleanName, createInvite, emailOk } from "@/lib/server/admin/invites";
-import { db, logEvent, requireAdmin } from "@/lib/server/admin/session";
-import { origin } from "@/lib/site";
+import { cleanEmail, cleanName, createInvite, emailAllowed, emailOk } from "@/lib/server/admin/invites";
+import { db, linkBase, logEvent, requireAdmin } from "@/lib/server/admin/session";
 import type { FormState } from "../../ui";
 
 // ============================================================================
@@ -15,14 +13,6 @@ import type { FormState } from "../../ui";
 // manage it.
 // ============================================================================
 
-/** the address links are written for: the configured https site, else the
- *  host this request came to (a developer's computer) */
-async function base(): Promise<string> {
-  if (origin.startsWith("https://")) return origin;
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:4000"}`;
-}
-
 /** the account or invite a form names; null when it names none (a form
  *  changed by hand must get "Not found", not a database error) */
 function idOf(form: FormData): number | null {
@@ -30,12 +20,13 @@ function idOf(form: FormData): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/** the other owners who can still sign in: on, and in ADMIN_EMAILS */
 async function owners(c: Client, except: number): Promise<number> {
-  const r = await c.query<{ n: number }>(
-    "SELECT count(*)::int AS n FROM admins WHERE role = 'owner' AND disabled_at IS NULL AND id <> $1",
+  const r = await c.query<{ email: string }>(
+    "SELECT email FROM admins WHERE role = 'owner' AND disabled_at IS NULL AND id <> $1",
     [except],
   );
-  return r.rows[0].n;
+  return r.rows.filter((a) => emailAllowed(a.email)).length;
 }
 
 /** Email the link when the shop can send mail to anyone; the owner always
@@ -50,8 +41,8 @@ async function deliver(email: string, name: string, link: string, reset: boolean
         `Hello ${name},`,
         "",
         reset
-          ? "Open this link to choose a new password and set up your authenticator app again:"
-          : "Open this link to choose your password and set up an authenticator app:",
+          ? "Open this link to choose a new password:"
+          : "Open this link to choose your password:",
         link,
         "",
         "The link works once, for 48 hours. If you did not expect this email, you can ignore it.",
@@ -69,6 +60,9 @@ export async function inviteAdmin(_: FormState, form: FormData): Promise<FormSta
   const role = clean(form.get("role"), 10) === "owner" ? "owner" : "helper";
   if (!emailOk(email)) return { error: "Write a valid email address." };
   if (!name) return { error: "Write their name (it is shown in order history)." };
+  if (!emailAllowed(email)) {
+    return { error: "Only the emails in the ADMIN_EMAILS setting can have an account. Add this email there first." };
+  }
   const path = await db(async (c) => {
     const exists = await c.query("SELECT 1 FROM admins WHERE email = $1", [email]);
     if (exists.rows.length) return null;
@@ -77,7 +71,7 @@ export async function inviteAdmin(_: FormState, form: FormData): Promise<FormSta
     return p;
   });
   if (!path) return { error: "That email already has an account. Use “New setup link” beside it instead." };
-  const link = (await base()) + path;
+  const link = (await linkBase()) + path;
   const mailed = await deliver(email, name, link, false);
   return { ok: mailed ? `Invitation emailed to ${email}.` : "Invitation made. Email is not set up, so send the link yourself.", link };
 }
@@ -106,7 +100,7 @@ export async function resetAdmin(_: FormState, form: FormData): Promise<FormStat
   });
   if (out === NOT_FOUND) return { error: "Not found." };
   if (out === TURNED_OFF) return { error: "This account is turned off. Turn it on first, then make a new setup link." };
-  const link = (await base()) + out.path;
+  const link = (await linkBase()) + out.path;
   const mailed = await deliver(out.email, out.name, link, true);
   return {
     ok: mailed ? `Link emailed to ${out.email}. Their current password works until they use it.` : "Link made. Send it to them yourself.",

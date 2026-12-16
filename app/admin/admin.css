@@ -528,38 +528,6 @@ html #main:has(.adm) {
   padding: 12px 14px;
   background: #fffaf0;
 }
-.adm-codes {
-  columns: 2;
-  font-size: 17px;
-  margin: 8px 0 0;
-}
-.adm-steps {
-  padding-left: 20px;
-  margin: 4px 0;
-}
-.adm-steps li {
-  margin-bottom: 10px;
-}
-.adm-qr {
-  width: 200px;
-  max-width: 70vw;
-  margin: 10px 0;
-  background: #fff;
-}
-.adm-qr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.adm-key {
-  display: inline-block;
-  font-size: 15px;
-  letter-spacing: 0.05em;
-  background: #f1e7db;
-  padding: 2px 6px;
-  border-radius: 6px;
-  word-break: break-all;
-}
 
 /* ---- lists ---- */
 .adm-dl {
@@ -626,4 +594,76 @@ html #main:has(.adm) {
 .adm-link:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* "Send a new code": a second choice, so it reads as a link, not a button */
+.adm-again .adm-btn {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--a-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- products --------------------------------------------------------- */
+.adm-check {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  font-size: 0.95em;
+}
+.adm-check input {
+  width: auto;
+  flex: none;
+}
+.adm-changed {
+  margin-top: 1em;
+  border-top: 1px solid var(--a-line);
+  padding-top: 0.5em;
+}
+.adm-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5em 1em;
+  align-items: end;
+}
+.adm-items {
+  display: grid;
+  gap: 0.5em;
+}
+.adm-item {
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  padding: 0.5em 0.75em;
+}
+.adm-item[open] {
+  padding-bottom: 1em;
+}
+.adm-item summary {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+  cursor: pointer;
+}
+.adm-item summary img,
+.adm-pic__preview {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--a-soft, #f2efe9);
+  vertical-align: middle;
+}
+.adm-item summary em {
+  font-style: normal;
+  color: var(--a-muted);
+}
+.adm-pic__current {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 8px;
+  margin-bottom: 0.5em;
 }

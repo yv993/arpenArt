@@ -22,7 +22,7 @@ export default async function Team() {
   const { admins, invites } = await db(async (c) => ({
     admins: (
       await c.query<AdminRow>(
-        `SELECT id, email, name, role, disabled_at, last_login_at, totp_secret IS NOT NULL AS ready
+        `SELECT id, email, name, role, disabled_at, last_login_at, password_hash IS NOT NULL AS ready
            FROM admins ORDER BY disabled_at IS NOT NULL, role, name`,
       )
     ).rows,

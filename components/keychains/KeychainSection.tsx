@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import KeychainCard, { KEYCHAIN_PRICE } from "./KeychainCard";
+import KeychainCard, { keychainPrice } from "./KeychainCard";
 import { add, dram, priceText } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly";
 import { honestLine, isSoldOut, priceTbc } from "@/lib/content";
@@ -40,7 +40,7 @@ import type { Keychain, KeychainWall } from "@/types/keychain";
 // track is an ordinary overflow-x rail the thumb scrolls natively, ghosts
 // display:none, and the rack below remains the comfortable surface.
 //
-// THE PRICE IS READ, NOT TYPED: KEYCHAIN_PRICE comes from `categories` in
+// THE PRICE IS READ, NOT TYPED: keychainPrice() comes from `categories` in
 // lib/content.ts (1,500 ֏ on her 2026-09-21 list), the same number the cart
 // and /api/order use.
 // ============================================================================
@@ -185,11 +185,11 @@ export default function KeychainSection({
           </p>
         ))}
         <p className="ap-kc__from">
-          {KEYCHAIN_PRICE === null ? (
+          {keychainPrice() === null ? (
             priceTbc
           ) : (
             <>
-              <strong>{dram(KEYCHAIN_PRICE)}</strong> each
+              <strong>{dram(keychainPrice() as number)}</strong> each
             </>
           )}
         </p>
@@ -270,7 +270,7 @@ export default function KeychainSection({
               >
                 {sold ? "Sold out" : wall.add}
                 <span className="ap-sr">
-                  : {k.title}, {priceText(KEYCHAIN_PRICE)}
+                  : {k.title}, {priceText(keychainPrice(k.id))}
                 </span>
               </button>
               <p className="ap-kc__rackname">{k.title}</p>

@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   logout: "Signed out",
   setup: "Set up account",
   password: "Changed password",
+  code_sent: "Sign-in code emailed",
+  // from before the emailed code (kept so old lines still read)
   recovery_used: "Used a recovery code",
   recovery_new: "Made new recovery codes",
   invite: "Invitation",

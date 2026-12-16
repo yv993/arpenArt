@@ -151,6 +151,9 @@ const nextConfig = {
   reactStrictMode: true,
   // no "X-Powered-By: Next.js" — it tells a scanner which advisories to try
   poweredByHeader: false,
+  // a picture uploaded in the admin panel (lib/server/media.ts) is sent to a
+  // server action: up to 4 MB large and 1 MB small, as the action allows
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   env: { NEXT_PUBLIC_SIGNIN: signIn ? "1" : "0" },
   // A BUILD MUST NOT KILL THE RUNNING DEV SERVER. `next build` and `next dev`
   // both own `.next`, so building just to check a change while the dev server

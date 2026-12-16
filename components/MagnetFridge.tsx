@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { honestLine, isSoldOut, magnetFridge, priceTbc } from "@/lib/content";
+import { honestLine, isSoldOut, itemWords, magnetFridge, priceFor, priceTbc } from "@/lib/content";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
@@ -137,10 +137,10 @@ export default function MagnetFridge({
               <button
                 type="button"
                 className="ap-mf__cell"
-                aria-label={`Magnet no. ${s.id} — see it up close`}
+                aria-label={`${itemWords("magnets", s.id)} — see it up close`}
                 onClick={(e) => open(i, e)}
               >
-                <img src={s.thumb} alt={`Magnet no. ${s.id} by Arpine Baroyan`} width={s.w} height={s.h} loading="lazy" />
+                <img src={s.thumb} alt={`${itemWords("magnets", s.id)} by Arpine Baroyan`} width={s.w} height={s.h} loading="lazy" />
               </button>
               <div className="ap-mf__buy">
                 <p className="ap-mf__name">Magnet no. {s.id}</p>
@@ -175,7 +175,7 @@ export default function MagnetFridge({
           onIndex={(n) => setBig(n)}
           onClose={() => setBig(null)}
           opener={bigOpener.current}
-          label={`Magnet no. ${shots[big].id} — ${magnetFridge.title}`}
+          label={`${itemWords("magnets", shots[big].id)} — ${magnetFridge.title}`}
           alt={(n) => `Magnet no. ${shots[n].id} of ${shots.length}, by Arpine Baroyan`}
           footer={
             <button
@@ -191,7 +191,7 @@ export default function MagnetFridge({
                 ? "Sold out"
                 : added === shots[big].id
                   ? magnetFridge.added
-                  : `${magnetFridge.add} — ${priceText(price)}`}
+                  : `${magnetFridge.add} — ${priceText(priceFor("magnets", shots[big].id))}`}
             </button>
           }
         />

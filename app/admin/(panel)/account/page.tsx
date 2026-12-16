@@ -1,7 +1,7 @@
 import { db, requireAdmin } from "@/lib/server/admin/session";
 import { when } from "../../format";
 import { ActionForm } from "../../ui";
-import { changePassword, newCodes, signOutOthers } from "./actions";
+import { changePassword, signOutOthers } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account" };
@@ -16,13 +16,12 @@ const KIND_WORDS: Record<string, string> = {
   logout: "Signed out",
   setup: "Account set up",
   password: "Password changed",
-  recovery_used: "Recovery code used",
-  recovery_new: "New recovery codes",
+  code_sent: "Sign-in code emailed",
 };
 
 export default async function Account() {
   const me = await requireAdmin();
-  const { sessions, events, codesLeft } = await db(async (c) => ({
+  const { sessions, events } = await db(async (c) => ({
     sessions: (
       await c.query<Session>(
         `SELECT id, device, created_at, last_seen_at FROM admin_sessions
@@ -37,12 +36,6 @@ export default async function Account() {
         [me.id, Object.keys(KIND_WORDS)],
       )
     ).rows,
-    codesLeft: (
-      await c.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM admin_recovery_codes WHERE admin_id = $1 AND used_at IS NULL",
-        [me.id],
-      )
-    ).rows[0].n,
   }));
 
   return (
@@ -66,16 +59,6 @@ export default async function Account() {
             <label className="adm-field">
               <span>New password again</span>
               <input name="repeat" type="password" autoComplete="new-password" required minLength={12} maxLength={200} />
-            </label>
-          </ActionForm>
-        </section>
-        <section className="adm-card">
-          <h2>Recovery codes</h2>
-          <p className={codesLeft < 3 ? "adm-msg adm-msg--bad" : "adm-hint"}>{codesLeft} of 10 left.</p>
-          <ActionForm action={newCodes} submit="Make new codes" confirm="Your old recovery codes will stop working. Continue?">
-            <label className="adm-field">
-              <span>Current password</span>
-              <input name="current" type="password" autoComplete="current-password" required maxLength={200} />
             </label>
           </ActionForm>
         </section>

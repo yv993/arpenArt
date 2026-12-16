@@ -16,6 +16,9 @@ import { parseArgs } from "node:util";
 import { Client } from "pg";
 import { cleanEmail, cleanName, createInvite, emailOk } from "../lib/server/admin/invites";
 
+// THE LINK WORKS ONLY FOR AN EMAIL IN ADMIN_EMAILS on the site. That list is a
+// Worker secret this script cannot read, so it only reminds.
+
 const { values } = parseArgs({
   options: {
     email: { type: "string" },
@@ -59,6 +62,7 @@ try {
   console.log(existing.rows[0] ? `Password reset link for ${who.name} (${who.role}):` : `Setup link for ${who.name} (${who.role}):`);
   console.log(`\n  ${base}${path}\n`);
   console.log("It works once, for 48 hours. Send it only to that person.");
+  console.log(`It works only if ${email} is in ADMIN_EMAILS on the site.`);
 } catch (e) {
   await c.query("ROLLBACK").catch(() => {});
   const code = (e as { code?: string }).code;

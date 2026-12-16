@@ -142,7 +142,8 @@ deploys never delete Secrets, but they do delete plain "Text" variables typed in
 | `AUTH_SECRET` | Signs sign-in links and the sign-in cookie | `openssl rand -base64 32` | Secret | Secret |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The bot-check widget | Cloudflare → Turnstile → the widget. Its hostnames: `arpenart.com` (and the `workers.dev` host while that is on). | Text | Secret |
 | `TURNSTILE_SECRET_KEY` | The bot check on the server | The same widget | Secret | Secret |
-| `ADMIN_SECRET` | Turns on the admin panel and encrypts the admins' authenticator keys (`docs/ADMIN.md`). Only read while the site runs | `openssl rand -base64 48 \| npx wrangler secret put ADMIN_SECRET` (the value is never shown) | — | Secret |
+| `ADMIN_SECRET` | Turns on the admin panel and keys the emailed sign-in codes (`docs/ADMIN.md`). Only read while the site runs | `openssl rand -base64 48 \| npx wrangler secret put ADMIN_SECRET` (the value is never shown) | — | Secret |
+| `ADMIN_EMAILS` | The only emails that may sign in to the admin panel, comma separated (`docs/ADMIN.md`). Empty: the panel is off | `npx wrangler secret put ADMIN_EMAILS`, then type them | You | Secret |
 | `CONTACT_FROM`, `ORDER_WEBHOOK_URL`, `CONTACT_WEBHOOK_URL`, `WEBHOOK_SECRET` | Only if they are used (see `README.md`) | You | Secret | Secret |
 
 **Not on Cloudflare:**

@@ -246,6 +246,8 @@ export const eternalLineOk = (art: string | null | undefined, variant: string | 
  *  no. 03». The cart, its labels and the order mail all name an item this
  *  way. */
 export function itemWords(cat: string, art: string): string {
+  const own = itemNames[cat]?.[art];
+  if (own) return own;
   if (cat === ETERNAL) {
     const p = eternalPiece(art);
     if (p) return `${p.kind} no. ${p.no}`;
@@ -302,6 +304,30 @@ export const withheldArt: Record<string, readonly string[]> = {
  *  for it to be removed before sending, and /api/order refuses an order
  *  that still holds one. A whole line that stops selling is `status`. */
 export const soldOut: Record<string, readonly string[]> = {};
+
+/** NAMES AND PRICES OF SINGLE ITEMS, set in the admin panel (lib/catalogue.ts
+ *  fills them; the code has none). A name replaces «Magnet no. 12»; a price
+ *  replaces the option's and the line's for that one item, null meaning
+ *  "Price in Arpine's reply". Keyed by line, then by the item's id (a sticker
+ *  sheet's by its name, which is its cart variant). */
+export const itemNames: Record<string, Record<string, string>> = {};
+export const itemPrices: Record<string, Record<string, number | null>> = {};
+
+/** ONE ITEM'S PRICE, the same in the browser (lib/cart.ts unitOf) and in
+ *  /api/order: the item's own price, else its option's, else its line's. null
+ *  = not on the site: Arpine names it in her reply, and no total counts it. */
+export function priceFor(slug: string, art?: string | null, variant?: string | null): number | null {
+  const cat = categories.find((c) => c.slug === slug);
+  if (!cat) return null;
+  const own = itemPrices[slug];
+  if (own) {
+    if (art && Object.prototype.hasOwnProperty.call(own, art)) return own[art] ?? null;
+    if (variant && Object.prototype.hasOwnProperty.call(own, variant)) return own[variant] ?? null;
+  }
+  const prices = cat.variants?.prices;
+  if (variant && prices && Object.prototype.hasOwnProperty.call(prices, variant)) return prices[variant] ?? null;
+  return cat.from;
+}
 
 /** true when this cart line (category + item id and/or variant) is sold out */
 export function isSoldOut(cat: string, art?: string, variant?: string): boolean {
@@ -1638,7 +1664,7 @@ export const magnetFridge = {
 export const bookmarkShelf = {
   title: "A LITTLE STORY BETWEEN PAGES",
   copy: "Illustrated bookmarks inspired by Armenia, made to bring a little color and a piece of home to every reading moment.",
-  item: (id: string) => `Bookmark no. ${id}`,
+  item: (id: string) => itemNames.bookmarks?.[id] ?? `Bookmark no. ${id}`,
   back: "The back of every bookmark",
   backAlt: "The back of the bookmark: a reading log with columns for the date, the title and a star rating",
   turn: "show the back",
@@ -1667,7 +1693,7 @@ export const bookmarkShelf = {
 export const posterGallery = {
   title: ["ART THAT BRINGS", "WALLS TO LIFE"],
   copy: "Illustrated stories of Armenia, made to bring color, character and a little inspiration to your space.",
-  item: (id: string) => `Poster no. ${id}`,
+  item: (id: string) => itemNames.posters?.[id] ?? `Poster no. ${id}`,
   /** what her wall photograph shows, after the poster's name */
   onWall: "on a wall",
   cue: "Click a poster to see it on the wall",

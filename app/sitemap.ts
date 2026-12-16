@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 import { categories, hrefOf } from "@/lib/content";
 import { indexable, origin as base } from "@/lib/site";
+import { catalogue } from "@/lib/server/catalogue";
 
 // Same switch as robots.ts: until the owner opens indexing, an empty sitemap
 // beats one that hands a crawler pages robots.txt tells it to skip.
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   if (!indexable) return [];
   const now = new Date();
   return [

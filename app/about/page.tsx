@@ -7,6 +7,7 @@ import products from "@/lib/products.json";
 import artworks from "@/lib/artworks.json";
 import TextFX from "@/components/TextFX";
 import { pageMeta, personLd } from "@/lib/seo";
+import { catalogue } from "@/lib/server/catalogue";
 
 export const metadata: Metadata = pageMeta({ title: "About", description: about.lead, path: "/about" });
 
@@ -34,7 +35,9 @@ const SHOW_WITHIN = false as boolean;
 const outer = withinPic(pictureWithin.outer);
 const inner = withinPic(pictureWithin.inner);
 
-export default function Page() {
+export default async function Page() {
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   return (
     <>
       <Chrome />

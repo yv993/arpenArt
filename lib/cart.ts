@@ -9,7 +9,7 @@
 // PLACEHOLDERS until Arpine supplies real ones; the cart never invents a
 // total of its own, it only ever multiplies what is written there.
 
-import { categories, isSoldOut, priceTbc } from "./content";
+import { categories, isSoldOut, priceFor, priceTbc } from "./content";
 import { ART_MAX, MAX_QTY, orderLine, plainText, qtyOf, VARIANT_MAX } from "./lineRules";
 
 export type Line = {
@@ -243,12 +243,8 @@ export function unit(cat: string): number | null {
  *  An unknown slug is null too, like unit() — it was 0, which would print
  *  «0 ֏» and add nothing (L8-hostile-code#8); parse() drops such a line
  *  before any caller sees it, and every caller already handles null. */
-export function unitOf(l: Pick<Line, "cat" | "variant">): number | null {
-  const cat = categories.find((c) => c.slug === l.cat);
-  if (!cat) return null;
-  const prices = cat.variants?.prices;
-  if (l.variant && prices && Object.prototype.hasOwnProperty.call(prices, l.variant)) return prices[l.variant] ?? null;
-  return cat.from;
+export function unitOf(l: Pick<Line, "cat" | "variant"> & { art?: string }): number | null {
+  return priceFor(l.cat, l.art, l.variant);
 }
 
 /** a line's sum, or null when its price is Arpine's to confirm */

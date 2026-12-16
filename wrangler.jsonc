@@ -48,7 +48,8 @@
   },
   "r2_buckets": [
     // Private: no r2.dev address and no custom domain, so the files are
-    // reachable only through this Worker.
+    // reachable only through this Worker. The site writes only under
+    // uploads/ (pictures from the admin panel, named by their content).
     { "binding": "MEDIA", "bucket_name": "arpenart-media" }
   ],
   // THE DATABASE (Neon's production branch), through Hyperdrive `arpenart-db`
@@ -95,9 +96,10 @@
     // The site's own address, as above: share pictures and sign-in links of a
     // preview point at the real site, never at a preview's address.
     "vars": { "SITE_ORIGIN": "https://www.arpenart.com" },
-    // The same bucket is safe to share: the Worker only reads it, and every
-    // file in it is named by its content, so a preview can neither change nor
-    // replace what the site sends. Previews have their own secrets (the
+    // The same bucket is safe to share: every file in it is named by its
+    // content, and a preview has no database, so its admin panel is off and
+    // it writes nothing: it can neither change nor replace what the site
+    // sends. Previews have their own secrets (the
     // dashboard's "Previews" tab), not production's: with none set there, a
     // preview sends no email. No database either: a preview saves nothing,
     // so a test order on a pull request never reaches Arpine's records.

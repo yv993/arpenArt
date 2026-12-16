@@ -589,30 +589,30 @@ enum AdminRole {
 }
 
 model Admin {
-  id           Int       @id @default(autoincrement())
+  id                 Int       @id @default(autoincrement())
   /// lower case (a CHECK)
-  email        String    @unique
+  email              String    @unique
   /// written into order_events.actor, so short and never an email (a CHECK)
-  name         String
-  role         AdminRole @default(helper)
+  name               String
+  role               AdminRole @default(helper)
   /// "pbkdf2-sha256$<rounds>$<salt>$<hash>"; empty until setup is finished
-  passwordHash String?   @map("password_hash")
-  /// the authenticator key, AES-GCM encrypted with ADMIN_SECRET
-  totpSecret   String?   @map("totp_secret")
-  /// the last 30-second step used, so one code cannot sign in twice
-  totpLastStep BigInt?   @map("totp_last_step")
+  passwordHash       String?   @map("password_hash")
+  /// the emailed sign-in code, as an HMAC keyed with ADMIN_SECRET; one at a time
+  loginCodeHash      String?   @map("login_code_hash")
+  loginCodeExpiresAt DateTime? @map("login_code_expires_at") @db.Timestamptz(3)
+  /// "Send again" waits a minute after this
+  loginCodeSentAt    DateTime? @map("login_code_sent_at") @db.Timestamptz(3)
   /// wrong passwords or codes in a row; 5 locks the account for a while
-  failedCount  Int       @default(0) @map("failed_count")
-  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(3)
+  failedCount        Int       @default(0) @map("failed_count")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(3)
   /// set = this account cannot sign in
-  disabledAt   DateTime? @map("disabled_at") @db.Timestamptz(3)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+  disabledAt         DateTime? @map("disabled_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(3)
 
-  sessions      AdminSession[]
-  recoveryCodes AdminRecoveryCode[]
-  events        AdminEvent[]
-  invitesMade   AdminInvite[]       @relation("invitedBy")
+  sessions    AdminSession[]
+  events      AdminEvent[]
+  invitesMade AdminInvite[]  @relation("invitedBy")
 
   @@map("admins")
 }
@@ -623,7 +623,7 @@ model AdminSession {
   id         Int      @id @default(autoincrement())
   adminId    Int      @map("admin_id")
   tokenHash  String   @unique @map("token_hash")
-  /// false = the password was right but the authenticator code is still due
+  /// false = the password was right but the emailed code is still due
   full       Boolean  @default(false)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
@@ -638,8 +638,7 @@ model AdminSession {
   @@map("admin_sessions")
 }
 
-/// A one-time link to choose a password and set up the authenticator: for a
-/// new admin, or to reset one. Only the token's SHA-256 is here.
+/// A one-time link to choose a password: for a new admin, or to reset one. Only the token's SHA-256 is here.
 model AdminInvite {
   id          Int       @id @default(autoincrement())
   tokenHash   String    @unique @map("token_hash")
@@ -658,19 +657,6 @@ model AdminInvite {
   @@map("admin_invites")
 }
 
-/// One-time codes for a lost phone, shown once at setup. Only hashes.
-model AdminRecoveryCode {
-  id       Int       @id @default(autoincrement())
-  adminId  Int       @map("admin_id")
-  codeHash String    @map("code_hash")
-  usedAt   DateTime? @map("used_at") @db.Timestamptz(3)
-
-  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-
-  @@unique([adminId, codeHash])
-  @@map("admin_recovery_codes")
-}
-
 enum AdminEventKind {
   login
   login_failed
@@ -678,6 +664,7 @@ enum AdminEventKind {
   logout
   setup
   password
+  /// from before the emailed code; kept so old lines still read
   recovery_used
   recovery_new
   invite
@@ -686,6 +673,7 @@ enum AdminEventKind {
   enable
   anonymise
   export
+  code_sent
 
   @@map("admin_event_kind")
 }
@@ -705,4 +693,34 @@ model AdminEvent {
   @@index([createdAt(sort: Desc)])
   @@index([adminId, createdAt])
   @@map("admin_events")
+}
+
+// ---------------------------------------------------------------------------
+// CATALOGUE EDITS FROM THE ADMIN PANEL
+// ---------------------------------------------------------------------------
+
+enum CatalogueScope {
+  line
+  option
+  item
+  /// an item added in the panel: field "item" holds its picture and name
+  added
+
+  @@map("catalogue_scope")
+}
+
+/// One field of one line, option or item, changed in the admin panel. The
+/// code's value comes back when the row is deleted. CHECKs in the migration.
+model CatalogueEdit {
+  scope     CatalogueScope
+  /// "magnets", "scarves/Bandana" or "magnets/12"
+  key       String
+  field     String
+  value     Json
+  /// the admin's name
+  changedBy String         @map("changed_by")
+  changedAt DateTime       @default(now()) @map("changed_at") @db.Timestamptz(3)
+
+  @@id([scope, key, field])
+  @@map("catalogue_edits")
 }

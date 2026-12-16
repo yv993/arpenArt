@@ -32,6 +32,7 @@ import {
   categories,
   hrefOf,
   isCollection,
+  itemWords,
   keychainWall,
   lookbooks,
   morphs,
@@ -44,6 +45,7 @@ import products from "@/lib/products.json";
 import artworks from "@/lib/artworks.json";
 import TextFX from "@/components/TextFX";
 import { pageMeta } from "@/lib/seo";
+import { catalogue } from "@/lib/server/catalogue";
 
 type Art = { id: string; src: string; thumb: string; w: number; h: number; avg: string };
 const ART = artworks as Art[];
@@ -57,13 +59,14 @@ const P = products as Record<string, Shot[]>;
 // enough that twenty-four keychains do not visibly repeat, and being derived
 // from the index they are identical on both sides every time.
 const LEANS = [-2.4, 1.6, -1.1, 2.8, -3.2, 0.9, 2.1, -1.8];
-const keychains: Keychain[] = (P.keychain ?? []).map((s, i) => ({
+/** built for each page, not once: the admin panel changes the roll */
+const keychainItems = (): Keychain[] => (P.keychain ?? []).map((s, i) => ({
   id: s.id,
   // NUMBERED, not named — the same rule the 57 illustrations follow. See the
   // note in types/keychain.ts: place names were tried and could not be
   // verified for 22 of the 24, and a wrong story on her product is worse
   // than no story.
-  title: `Keychain no. ${s.id}`,
+  title: itemWords("keychains", s.id),
   src: s.src,
   thumb: s.thumb,
   w: s.w,
@@ -99,6 +102,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  await catalogue();
   const cat = lineOf(slug);
   if (!cat) return {};
   if (cat.status !== "open") {
@@ -113,6 +117,8 @@ export async function generateMetadata({
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // the shop as the admin panel left it (lib/server/catalogue.ts)
+  await catalogue();
   const cat = lineOf(slug);
   if (!cat) notFound();
   if (cat.status !== "open") {
@@ -416,7 +422,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             </nav>
           </div>
 
-          <KeychainSection items={keychains} wall={keychainWall} heading="h1" />
+          <KeychainSection items={keychainItems()} wall={keychainWall} heading="h1" />
 
           <div className="ap-cv">
             <div className="ap-sheets__foot">

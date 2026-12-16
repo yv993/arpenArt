@@ -1,13 +1,6 @@
 "use server";
 
-import {
-  checkPassword,
-  hashPassword,
-  newRecoveryCodes,
-  normaliseRecovery,
-  passwordProblem,
-  sha256,
-} from "@/lib/server/admin/crypto";
+import { checkPassword, hashPassword, passwordProblem } from "@/lib/server/admin/crypto";
 import { db, logEvent, requireAdmin } from "@/lib/server/admin/session";
 import type { FormState } from "../../ui";
 
@@ -35,21 +28,6 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
     await logEvent(c, me.id, "password", "changed");
   });
   return { ok: "Password changed. Your other devices were signed out." };
-}
-
-export async function newCodes(_: FormState, form: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  if (!(await rightPassword(me.id, String(form.get("current") ?? "").slice(0, 200)))) {
-    return { error: "Your current password is not right." };
-  }
-  const codes = newRecoveryCodes();
-  const hashes = await Promise.all(codes.map((c) => sha256(normaliseRecovery(c))));
-  await db(async (c) => {
-    await c.query("DELETE FROM admin_recovery_codes WHERE admin_id = $1", [me.id]);
-    for (const h of hashes) await c.query("INSERT INTO admin_recovery_codes (admin_id, code_hash) VALUES ($1, $2)", [me.id, h]);
-    await logEvent(c, me.id, "recovery_new");
-  });
-  return { ok: "New codes made. The old ones no longer work.", codes };
 }
 
 export async function signOutOthers(): Promise<FormState> {

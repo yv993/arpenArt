@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { add, dram, priceText } from "@/lib/cart";
 import { useReveal } from "@/lib/reveal";
 import { flyToCart } from "@/lib/fly";
-import { honestLine, isSoldOut, posterGallery, priceTbc, priceTbcMid } from "@/lib/content";
+import { honestLine, isSoldOut, posterGallery, priceFor, priceTbc, priceTbcMid } from "@/lib/content";
 
 // ============================================================================
 // THE POSTERS — /shop/posters (client, change 5.pdf p5, 2026-11-04).
@@ -238,7 +238,7 @@ export default function PosterGallery({
                 type="button"
                 className="ap-pg__open"
                 aria-haspopup="dialog"
-                aria-label={`${item}, ${price === null ? priceTbcMid : dram(price)} — open`}
+                aria-label={`${item}, ${priceFor("posters", s.id) === null ? priceTbcMid : dram(priceFor("posters", s.id) as number)} — open`}
                 onClick={(e) => show(i, e.currentTarget)}
                 onPointerEnter={() => warm(s)}
                 onFocus={() => warm(s)}
@@ -328,7 +328,7 @@ export default function PosterGallery({
 
             <div className="ap-tgq__buy">
               <div className="ap-tgq__facts">
-                <p className="ap-tgq__price">{priceText(price)}</p>
+                <p className="ap-tgq__price">{priceText(priceFor("posters", poster.id))}</p>
               </div>
               <div className="ap-tgq__act">
                 {/* reserves its line whether or not it has spoken, so the
