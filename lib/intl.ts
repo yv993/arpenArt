@@ -42,15 +42,14 @@ type LineWords = {
 /** what the FAQ's answers read from the catalogue, never typed */
 type GuideFacts = { min: string; max: string; tbc: boolean; shops: string; worldEta: string; worldPrice: string };
 
-/** /hy/hushanverner — one page about the plain word «Հուշանվերներ» */
+/** The Armenian home page's longer part: the owner wants /hy itself, not a
+ *  separate page, to be what Google shows for «Հուշանվերներ» and the other
+ *  words in the brief (2026-12-17). */
 type Guide = {
-  title: string;
-  description: string;
-  kicker: string;
-  h1: string;
+  /** after the home page's own paragraphs */
   intro: string[];
-  linesHeading: string;
-  /** per line: a heading in the form people search, and new words */
+  /** per line, in place of the tiles: a heading in the form people search,
+   *  and new words */
   pitch: Record<string, { h: string; text: string }>;
   occasionsHeading: string;
   occasions: { h: string; text: string; lines: string[] }[];
@@ -58,8 +57,6 @@ type Guide = {
   storesText: string;
   faqHeading: string;
   faq: (f: GuideFacts) => { q: string; a: string }[];
-  /** the link to it from the other pages */
-  link: string;
 };
 
 type Words = {
@@ -123,9 +120,9 @@ const hy: Words = {
   brand: "Արփեն Արտ",
   artist: "Արփինե Բարոյան",
   home: {
-    title: "Արփեն Արտ — հայկական հուշանվերներ և նվերներ Երևանից",
+    title: "Արփեն Արտ — հայկական հուշանվերներ, նվերներ և նկարազարդումներ",
     description:
-      "Հայկական բացիկներ, իլլուստրացիոն շարֆեր և պայուսակներ, ինքնակպչուններ, մագնիսներ և պոստերներ Արփինե Բարոյանի նկարազարդումներով։ Պատրաստված է Երևանում։",
+      "Հուշանվերներ և նվերներ Հայաստանից՝ հայկական բացիկներ, իլլուստրացիոն շարֆեր և պայուսակներ, ինքնակպչուններ, մագնիսներ։ Արփինե Բարոյանի նկարազարդումներով, Երևան։",
     kicker: "(Արփեն Արտ)",
     h1: "Հայկական հուշանվերներ և նվերներ՝ Արփինե Բարոյանի նկարազարդումներով",
     lede:
@@ -363,17 +360,10 @@ const hy: Words = {
     },
   },
   guide: {
-    title: "Հուշանվերներ — հայկական հուշանվերներ և նվերներ Երևանից",
-    description:
-      "Հուշանվերներ Հայաստանից՝ բացիկներ, իլլուստրացիոն շարֆեր և պայուսակներ, ինքնակպչուններ, մագնիսներ։ Ինչ նվիրել, որտեղ գնել Երևանում և ինչպես պատվիրել։",
-    kicker: "(Հուշանվերներ)",
-    h1: "Հուշանվերներ Հայաստանից՝ Արփինե Բարոյանի նկարազարդումներով",
     intro: [
       "Հուշանվերն այն իրն է, որը պահում ենք որպես հիշողություն՝ ճամփորդությունից, հանդիպումից կամ սիրելի վայրից։ Լավ հուշանվերը ոչ միայն հիշեցնում է, այլև պատմում է։ Այդ պատճառով Արփեն Արտի հուշանվերները նկարազարդումներ են՝ ձեռքով նկարված պատմություններ Հայաստանի վայրերի, մարդկանց և ավանդույթների մասին։",
-      "Բոլոր նկարազարդումները Արփինե Բարոյանինն են։ Դրանք տպվում են բացիկների, շարֆերի, պայուսակների, ինքնակպչունների, մագնիսների, պոստերների, էջանիշների և այլ իրերի վրա, որոնք պատրաստվում են Երևանում։ Այսպես յուրաքանչյուր իր դառնում է պատկերապատում՝ փոքրիկ պատմություն, որը կարելի է նվիրել։",
-      "Եթե փնտրում եք հայկական հուշանվերներ կամ նվերներ Հայաստանից, ստորև կգտնեք Հայաստանի պատկերներով նվերներ՝ փոքր և մեծ, ցանկացած առիթի համար։ Հայկական հուշանվերներ առցանց (hushanverner online) պատվիրելու համար ընտրեք իրը և անցեք նրա էջ։",
+      "Եթե փնտրում եք հայկական հուշանվերներ, հայկական նվերներ կամ նվերներ Հայաստանից, ստորև կգտնեք Հայաստանի պատկերներով նվերներ՝ փոքր և մեծ, ցանկացած առիթի համար։ Հայկական հուշանվերներ առցանց (hushanverner online) պատվիրելու համար ընտրեք իրը և անցեք նրա էջ։",
     ],
-    linesHeading: "Ինչ հուշանվեր ընտրել",
     pitch: {
       postcards: {
         h: "Հայկական բացիկներ",
@@ -484,7 +474,6 @@ const hy: Words = {
         a: "Ընտրեք իրը, սեղմեք «Ընտրել և պատվիրել» և լրացրեք պատվերի ձևը (առայժմ անգլերեն)։ Արփինեն ինքն է պատասխանում՝ հաստատելով գինը և առաքումը։",
       },
     ],
-    link: "Ի՞նչ հուշանվեր ընտրել. բոլոր նվերները և գաղափարներ",
   },
 };
 
@@ -726,9 +715,6 @@ const ru: Words = {
 };
 
 export const WORDS: Record<Lang, Words> = { hy, ru };
-
-/** the Armenian guide to the plain word «Հուշանվերներ» (no English twin) */
-export const GUIDE_PATH = "/hy/hushanverner";
 
 // ---------------------------------------------------------------------------
 // ADDRESSES

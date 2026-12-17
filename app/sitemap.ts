@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { categories, hrefOf } from "@/lib/content";
 import { indexable, origin as base } from "@/lib/site";
 import { catalogue } from "@/lib/server/catalogue";
-import { GUIDE_PATH, languagesOf, LANGS } from "@/lib/intl";
+import { languagesOf, LANGS } from "@/lib/intl";
 
 // Same switch as robots.ts: until the owner opens indexing, an empty sitemap
 // beats one that hands a crawler pages robots.txt tells it to skip.
@@ -23,9 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/privacy", 0.2],
     ["/terms", 0.2],
   ];
-  // the Armenian guide (lib/intl.ts): no English twin, so no alternates
-  const guide = { url: base + GUIDE_PATH, lastModified: now, priority: 0.8 };
-  return [guide, ...pages.flatMap(([path, priority]) => {
+  return pages.flatMap(([path, priority]) => {
     // a page with Armenian and Russian twins (lib/intl.ts): all three are
     // listed, each naming the others, as hreflang in the pages does
     const langs = languagesOf(path);
@@ -40,5 +38,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority,
       alternates,
     }));
-  })];
+  });
 }
