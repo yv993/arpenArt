@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { categories, isCollection } from "@/lib/content";
-import { INTL_SLUGS } from "@/lib/intl";
+import { INTL_SLUGS } from "@/lib/langs";
 
 // AN UNKNOWN /shop/<slug> IS A REAL 404. The line pages are made on each
 // visit (the admin panel's edits, lib/server/catalogue.ts), and the loading

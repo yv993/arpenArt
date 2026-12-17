@@ -157,12 +157,13 @@
   .ap-nav[data-goo] .ap-nav__lines {
     right: calc(var(--goo-pad) - 3px);
   }
-  /* the night switch, the account and the cart keep the row's old gap:
-     CONTACT's padding is half of it already */
+  /* the language switch, the night switch, the account and the cart keep the
+     row's old gap: CONTACT's padding is half of it already, and the language
+     switch comes right after CONTACT */
   .ap-nav[data-goo] .ap-nav__util > * {
     margin-left: calc(var(--goo-gap) - 2px);
   }
-  .ap-nav[data-goo] .ap-nav__util > :first-child {
+  .ap-nav[data-goo] .ap-nav__lang {
     margin-left: calc(var(--goo-gap) - var(--goo-pad) - 2px);
   }
 }

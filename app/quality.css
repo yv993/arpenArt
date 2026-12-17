@@ -92,6 +92,7 @@
 .ap-auth__ghost,
 .ap-nav__mark,
 .ap-nav__theme,
+.ap-nav__langbtn,
 .ap-map__locate {
   position: relative;
 }
@@ -110,6 +111,7 @@
 .ap-auth__ghost::before,
 .ap-nav__mark::before,
 .ap-nav__theme::before,
+.ap-nav__langbtn::before,
 .ap-map__locate::before {
   content: "";
   position: absolute;
