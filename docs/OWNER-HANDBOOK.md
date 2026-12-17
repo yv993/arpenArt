@@ -38,7 +38,7 @@ Prices are in Armenian dram (֏).
 | **About, home page, footer, email address** | the new wording | `about`, `home`, `brand` |
 | **Terms / Privacy** | her decisions (see `docs/QUESTIONS-FOR-ARPINE.md`) | `app/terms/page.tsx`, `app/privacy/page.tsx` |
 | **A piece is sold out** (or back) | the line and the piece's number, or the option | `soldOut` — see section 5 |
-| **The Armenian and Russian pages** (`/hy`, `/ru`: home, shop, every line, about, shops) | the corrected text, in Armenian or Russian | `lib/intl.ts` → `WORDS.hy` / `WORDS.ru`. Prices, pictures and shops come from the same places as the English pages, so they need no second edit. A new line needs its words there too, or it has no Armenian and Russian page. |
+| **The Armenian and Russian pages** (`/hy`, `/ru`: home, shop, every line, about, shops) | the corrected text, in Armenian or Russian | `lib/intl.ts` → `WORDS.hy` / `WORDS.ru`. Prices, pictures and shops come from the same places as the English pages, so they need no second edit. A new line needs its words there too, or it has no Armenian and Russian page. The Armenian guide `/hy/hushanverner` (souvenir ideas, gifts by occasion, questions and answers) is `WORDS.hy.guide` in the same file. |
 
 **How a price works**
 

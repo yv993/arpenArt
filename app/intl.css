@@ -125,3 +125,61 @@
   color: var(--terracotta-ink);
   font-size: 14px;
 }
+
+/* the way to the guide (/hy/hushanverner) from the other pages */
+.ap-intl__guide {
+  margin: 0 0 clamp(24px, 4vh, 40px);
+}
+.ap-intl__guide a,
+.ap-intl__fits a,
+.ap-intl__block h3 a {
+  color: var(--terracotta-ink);
+}
+
+/* the guide: one block per line, picture beside its words */
+.ap-intl__blocks {
+  display: grid;
+  gap: clamp(22px, 3.4vh, 36px);
+  max-width: 920px;
+}
+.ap-intl__block {
+  display: grid;
+  grid-template-columns: minmax(110px, 200px) 1fr;
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: start;
+}
+.ap-intl__block img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.ap-intl__block h3,
+.ap-intl__h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+.ap-intl__block p {
+  margin: 0 0 6px;
+  line-height: 1.58;
+  max-width: 62ch;
+}
+.ap-intl__fits {
+  font-size: 14px;
+}
+.ap-intl__faq {
+  display: grid;
+  gap: 12px;
+  max-width: 72ch;
+}
+.ap-intl__faq summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.ap-intl__faq p {
+  margin: 6px 0 0;
+  line-height: 1.58;
+}
