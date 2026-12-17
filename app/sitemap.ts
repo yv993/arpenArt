@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { categories, hrefOf } from "@/lib/content";
 import { indexable, origin as base } from "@/lib/site";
 import { catalogue } from "@/lib/server/catalogue";
+import { languagesOf, LANGS } from "@/lib/intl";
 
 // Same switch as robots.ts: until the owner opens indexing, an empty sitemap
 // beats one that hands a crawler pages robots.txt tells it to skip.
@@ -10,18 +11,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await catalogue();
   if (!indexable) return [];
   const now = new Date();
-  return [
-    { url: base + "/", lastModified: now, priority: 1 },
-    { url: base + "/shop", lastModified: now, priority: 0.9 },
-    { url: base + "/find-in-store", lastModified: now, priority: 0.7 },
-    { url: base + "/stories", lastModified: now, priority: 0.6 },
-    { url: base + "/about", lastModified: now, priority: 0.6 },
-    { url: base + "/contact", lastModified: now, priority: 0.6 },
+  const pages: Array<[string, number]> = [
+    ["/", 1],
+    ["/shop", 0.9],
+    ["/find-in-store", 0.7],
+    ["/stories", 0.6],
+    ["/about", 0.6],
+    ["/contact", 0.6],
     // every open line's page, a collection's own address included (hrefOf)
-    ...categories
-      .filter((c) => c.status === "open")
-      .map((c) => ({ url: base + hrefOf(c), lastModified: now, priority: 0.7 })),
-    { url: base + "/privacy", lastModified: now, priority: 0.2 },
-    { url: base + "/terms", lastModified: now, priority: 0.2 },
+    ...categories.filter((c) => c.status === "open").map((c): [string, number] => [hrefOf(c), 0.7]),
+    ["/privacy", 0.2],
+    ["/terms", 0.2],
   ];
+  return pages.flatMap(([path, priority]) => {
+    // a page with Armenian and Russian twins (lib/intl.ts): all three are
+    // listed, each naming the others, as hreflang in the pages does
+    const langs = languagesOf(path);
+    const abs = (p: string) => base + (p === "/" ? "/" : p);
+    if (!langs) return [{ url: abs(path), lastModified: now, priority }];
+    const alternates = {
+      languages: Object.fromEntries(Object.entries(langs).map(([l, p]) => [l, abs(p)])),
+    };
+    return [path, ...LANGS.map((l) => langs[l])].map((p) => ({
+      url: abs(p),
+      lastModified: now,
+      priority,
+      alternates,
+    }));
+  });
 }

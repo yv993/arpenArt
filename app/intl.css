@@ -1,0 +1,127 @@
+/* THE ARMENIAN AND RUSSIAN PAGES (components/intl/IntlPages.tsx): plain
+   reading pages on the site's paper, type and grid (.ap-sec, .ap-h2,
+   .ap-cats). Only what those classes do not already give is here. */
+
+.ap-intl__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: clamp(22px, 4vh, 40px);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.ap-intl__langs a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.ap-intl__langs a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ap-intl__text {
+  display: grid;
+  gap: 0.9em;
+  max-width: 68ch;
+  line-height: 1.62;
+  margin-bottom: clamp(24px, 4vh, 40px);
+}
+.ap-intl__text a,
+.ap-intl__list a {
+  color: var(--terracotta-ink);
+}
+
+.ap-intl__h {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 2.6vw, 2.1rem);
+  line-height: 1.15;
+  margin: clamp(44px, 8vh, 88px) 0 clamp(16px, 2.6vh, 26px);
+  text-wrap: balance;
+}
+
+.ap-intl__price {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.ap-intl__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 0 0 clamp(24px, 4vh, 40px);
+}
+.ap-intl__note {
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ap-intl__list {
+  display: grid;
+  gap: 8px;
+  max-width: 72ch;
+  padding-left: 1.1em;
+  line-height: 1.5;
+}
+
+.ap-intl__gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ap-intl__gal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.ap-intl__gal figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.ap-intl__about {
+  display: grid;
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+.ap-intl__about img {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: 4px;
+}
+@media (min-width: 900px) {
+  .ap-intl__about {
+    grid-template-columns: minmax(240px, 380px) 1fr;
+  }
+}
+
+.ap-intl__shops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ap-intl__shops li {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 6px;
+}
+.ap-intl__shops a {
+  color: var(--terracotta-ink);
+  font-size: 14px;
+}

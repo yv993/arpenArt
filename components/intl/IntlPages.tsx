@@ -1,0 +1,473 @@
+// THE ARMENIAN AND RUSSIAN PAGES (lib/intl.ts says why they exist). One
+// file draws all five kinds — home, shop, a line, about, the shops — for
+// both languages; app/hy/** and app/ru/** only name the language.
+//
+// Plain pages on purpose: a heading, her words translated, the pictures and
+// the way to the English page where the order is placed. The English pages'
+// scenes (the globe, the lane, the fridge) stay English-only.
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Chrome from "@/components/Chrome";
+import TextFX from "@/components/TextFX";
+import { brand, categories, covers, hrefOf } from "@/lib/content";
+import { itemsOf } from "@/lib/catalogue";
+import { catalogue } from "@/lib/server/catalogue";
+import { origin } from "@/lib/site";
+import { orgLd, personLd, socialImage } from "@/lib/seo";
+import {
+  amount,
+  deliveryIn,
+  intlLines,
+  LANG_NAMES,
+  languagesOf,
+  LANGS,
+  linePath,
+  townsIn,
+  twinOf,
+  WORDS,
+  type Lang,
+} from "@/lib/intl";
+import products from "@/lib/products.json";
+import "@/app/intl.css";
+
+// ---- metadata ---------------------------------------------------------------
+
+const LOCALES = { en: "en_US", hy: "hy_AM", ru: "ru_RU" } as const;
+
+/** One page's title, description, canonical, hreflang and social card.
+ *  `title` is written out whole: the layout's template would add the
+ *  English brand. */
+function meta(lang: Lang, enPath: string, title: string, description: string, own?: string): Metadata {
+  const w = WORDS[lang];
+  const path = own ?? twinOf(enPath, lang) ?? `/${lang}`;
+  const languages = languagesOf(enPath);
+  const full = title.includes(w.brand) ? title : `${title} | ${w.brand}`;
+  return {
+    title: { absolute: full },
+    description,
+    alternates: { canonical: path, ...(languages ? { languages } : {}) },
+    openGraph: {
+      type: "website",
+      siteName: w.brand,
+      locale: w.locale,
+      alternateLocale: (["en", ...LANGS] as const).filter((l) => l !== lang).map((l) => LOCALES[l]),
+      images: [socialImage],
+      title: full,
+      description,
+      url: path,
+    },
+    twitter: { card: "summary_large_image", title: full, description },
+  };
+}
+
+export const homeMeta = (lang: Lang) => meta(lang, "/", WORDS[lang].home.title, WORDS[lang].home.description);
+export const shopMeta = (lang: Lang) => meta(lang, "/shop", WORDS[lang].shop.title, WORDS[lang].shop.description);
+export const aboutMeta = (lang: Lang) => meta(lang, "/about", WORDS[lang].about.title, WORDS[lang].about.description);
+export const storesMeta = (lang: Lang) =>
+  meta(lang, "/find-in-store", WORDS[lang].stores.title, WORDS[lang].stores.description);
+
+export async function lineMeta(lang: Lang, slug: string): Promise<Metadata> {
+  await catalogue();
+  const cat = categories.find((c) => c.slug === slug);
+  const lw = WORDS[lang].lines[slug];
+  if (!cat || !lw) return {};
+  const m = meta(lang, hrefOf(cat), lw.title, lw.description, linePath(lang, slug));
+  // a line taken off sale: the page says so, and is not indexed
+  return cat.status === "open" ? m : { ...m, robots: { index: false, follow: true } };
+}
+
+// ---- shared pieces ----------------------------------------------------------
+
+/** the three languages, each linking to this page's version */
+function Langs({ lang, enPath }: { lang: Lang; enPath: string }) {
+  const here = { en: enPath, hy: twinOf(enPath, "hy") ?? "/hy", ru: twinOf(enPath, "ru") ?? "/ru" };
+  return (
+    <nav className="ap-intl__langs" aria-label={WORDS[lang].ui.languages}>
+      {(["en", ...LANGS] as const).map((l) => (
+        <Link key={l} href={here[l]} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
+          {LANG_NAMES[l]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+type Pic = { src: string; thumb?: string; w: number; h: number; avg?: string };
+
+/** a line's picture for its tile: her cover, else its first item */
+function coverOf(slug: string): Pic | null {
+  const c = covers[slug];
+  if (c) return c;
+  return itemsOf(slug).find((i) => !i.hidden && i.picture)?.picture ?? null;
+}
+
+const priceText = (lang: Lang, from: number | null) =>
+  from === null ? WORDS[lang].ui.priceTbc : WORDS[lang].ui.from(amount(from));
+
+/** the lines as tiles — the English shop's grid and its classes */
+function Tiles({ lang, except, level = 2 }: { lang: Lang; except?: string; level?: 2 | 3 }) {
+  const H = level === 2 ? "h2" : "h3";
+  return (
+    <ul className="ap-cats">
+      {intlLines()
+        .filter((c) => c.slug !== except)
+        .map((c, i) => {
+          const lw = WORDS[lang].lines[c.slug];
+          const pic = coverOf(c.slug);
+          return (
+            <li className="ap-cat" key={c.slug}>
+              <Link href={linePath(lang, c.slug)}>
+                {pic && (
+                  <div className="ap-cat__fig" style={{ background: pic.avg }}>
+                    <img
+                      src={pic.thumb ?? pic.src}
+                      width={pic.w}
+                      height={pic.h}
+                      alt={`${lw.name} — ${WORDS[lang].artist}`}
+                      loading={i < 2 ? "eager" : "lazy"}
+                      decoding="async"
+                    />
+                  </div>
+                )}
+                <div className="ap-cat__row">
+                  <H>{lw.name}</H>
+                </div>
+                <p className="ap-cat__blurb">{priceText(lang, c.from)}</p>
+              </Link>
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
+
+function Delivery({ lang }: { lang: Lang }) {
+  const w = WORDS[lang];
+  return (
+    <>
+      <h2 className="ap-intl__h">{w.ui.deliveryHeading}</h2>
+      <ul className="ap-intl__list">
+        {deliveryIn(lang).map((d) => (
+          <li key={d.id}>
+            <strong>{d.label}</strong> — {d.price ? `${amount(d.price)} ֏` : w.ui.free}. {d.eta}
+          </li>
+        ))}
+      </ul>
+      <p className="ap-honest">{w.ui.honest}</p>
+    </>
+  );
+}
+
+const Ld = ({ data }: { data: unknown }) => (
+  <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
+);
+
+function breadcrumb(lang: Lang, rest: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [{ name: WORDS[lang].ui.home, path: `/${lang}` }, ...rest].map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      item: origin + c.path,
+    })),
+  };
+}
+
+/** the page's frame: the bar, the language switch, the section, the runner
+ *  the footer's heading needs (TextFX is mounted per page — app/layout.tsx) */
+function Frame({ lang, enPath, children }: { lang: Lang; enPath: string; children: React.ReactNode }) {
+  return (
+    <>
+      <Chrome />
+      <div className="ap-sec ap-intl" lang={lang}>
+        <Langs lang={lang} enPath={enPath} />
+        {children}
+      </div>
+      <TextFX />
+    </>
+  );
+}
+
+// ---- the pages --------------------------------------------------------------
+
+export async function IntlHome({ lang }: { lang: Lang }) {
+  await catalogue();
+  const w = WORDS[lang];
+  const towns = townsIn(lang).map((t) => t.town);
+  return (
+    <Frame lang={lang} enPath="/">
+      <div className="ap-sec__head">
+        <p className="ap-kicker">{w.home.kicker}</p>
+        <h1 className="ap-h2">{w.home.h1}</h1>
+        <p className="ap-lede">{w.home.lede}</p>
+      </div>
+      <div className="ap-intl__text">
+        {w.home.text.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+      </div>
+      <p className="ap-intl__cta">
+        <Link className="ap-btn" href={`/${lang}/shop`}>
+          {w.ui.shop}
+        </Link>
+      </p>
+
+      <h2 className="ap-intl__h">{w.home.linesHeading}</h2>
+      <Tiles lang={lang} level={3} />
+
+      <h2 className="ap-intl__h">{w.home.artistHeading}</h2>
+      <div className="ap-intl__text">
+        <p>{w.home.artistText}</p>
+        <p>
+          <Link href={`/${lang}/about`}>{w.home.artistLink} →</Link>
+        </p>
+      </div>
+
+      <h2 className="ap-intl__h">{w.home.storesHeading}</h2>
+      <div className="ap-intl__text">
+        <p>
+          {w.home.storesText} ({towns.join(", ")})
+        </p>
+        <p>
+          <Link href={`/${lang}/find-in-store`}>{w.home.storesLink} →</Link>
+        </p>
+      </div>
+
+      <h2 className="ap-intl__h">{w.home.orderHeading}</h2>
+      <div className="ap-intl__text">
+        <p>{w.home.orderText}</p>
+      </div>
+      <Delivery lang={lang} />
+
+      <Ld
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            personLd(),
+            orgLd(),
+            {
+              "@type": "WebPage",
+              "@id": `${origin}/${lang}#page`,
+              url: `${origin}/${lang}`,
+              name: w.home.title,
+              description: w.home.description,
+              inLanguage: lang,
+              isPartOf: { "@id": origin + "/#site" },
+              about: { "@id": origin + "/#org" },
+            },
+          ],
+        }}
+      />
+    </Frame>
+  );
+}
+
+export async function IntlShop({ lang }: { lang: Lang }) {
+  await catalogue();
+  const w = WORDS[lang];
+  return (
+    <Frame lang={lang} enPath="/shop">
+      <div className="ap-sec__head">
+        <p className="ap-kicker">({w.ui.shop})</p>
+        <h1 className="ap-h2">{w.shop.h1}</h1>
+        <p className="ap-lede">{w.shop.lede}</p>
+      </div>
+      <Tiles lang={lang} />
+      <Delivery lang={lang} />
+      <Ld data={breadcrumb(lang, [{ name: w.ui.shop, path: `/${lang}/shop` }])} />
+    </Frame>
+  );
+}
+
+export async function IntlLine({ lang, slug }: { lang: Lang; slug: string }) {
+  await catalogue();
+  const w = WORDS[lang];
+  const lw = w.lines[slug];
+  const cat = categories.find((c) => c.slug === slug);
+  if (!cat || !lw) notFound();
+  const enPath = hrefOf(cat);
+
+  const crumbs = (
+    <nav className="ap-crumb" aria-label="Breadcrumb">
+      <Link href={`/${lang}/shop`}>{w.ui.shop}</Link>
+      <span aria-hidden>/</span>
+      <span aria-current="page">{lw.name}</span>
+    </nav>
+  );
+
+  if (cat.status !== "open") {
+    return (
+      <Frame lang={lang} enPath={enPath}>
+        {crumbs}
+        <div className="ap-sec__head">
+          <p className="ap-kicker">({lw.name})</p>
+          <h1 className="ap-h2">{w.ui.soonTitle}</h1>
+          <p className="ap-lede">{w.ui.soonText}</p>
+        </div>
+        <Link className="ap-btn" href={`/${lang}/shop`}>
+          {w.ui.shop}
+        </Link>
+      </Frame>
+    );
+  }
+
+  // the pictures the English page shows, hidden ones left out
+  const items = itemsOf(slug)
+    .filter((i) => !i.hidden && i.picture)
+    .slice(0, 24);
+  const label = (id: string, name: string) => (/no\. \S+$/.test(name) ? `${lw.item} № ${id}` : `${lw.item} «${name}»`);
+  const pic = coverOf(slug);
+
+  const product =
+    cat.from !== null
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: `${lw.name} — ${w.brand}`,
+          description: lw.description,
+          brand: { "@type": "Brand", name: brand.name },
+          creator: { "@id": origin + "/#artist" },
+          ...(pic ? { image: origin + pic.src } : {}),
+          offers: {
+            "@type": "Offer",
+            price: cat.from,
+            priceCurrency: "AMD",
+            availability: "https://schema.org/InStock",
+            url: origin + linePath(lang, slug),
+          },
+        }
+      : null;
+  const crumbLd = breadcrumb(lang, [
+    { name: w.ui.shop, path: `/${lang}/shop` },
+    { name: lw.name, path: linePath(lang, slug) },
+  ]);
+
+  return (
+    <Frame lang={lang} enPath={enPath}>
+      {crumbs}
+      <div className="ap-sec__head">
+        <h1 className="ap-h2">{lw.h1}</h1>
+        <p className="ap-intl__price">{priceText(lang, cat.from)}</p>
+      </div>
+      <div className="ap-intl__text">
+        {lw.text.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+      </div>
+      <div className="ap-intl__cta">
+        <Link className="ap-btn" href={enPath} hrefLang="en">
+          {w.ui.order}
+        </Link>
+        <span className="ap-intl__note">{w.ui.orderNote}</span>
+      </div>
+
+      {items.length > 0 && (
+        <>
+          <h2 className="ap-intl__h">{w.ui.designs}</h2>
+          <ul className="ap-intl__gal">
+            {items.map((it) => (
+              <li key={it.id}>
+                <figure>
+                  <img
+                    src={it.picture!.thumb}
+                    width={it.picture!.w}
+                    height={it.picture!.h}
+                    alt={`${label(it.id, it.label)} — ${w.artist}`}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ background: it.picture!.avg }}
+                  />
+                  <figcaption>{label(it.id, it.label)}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <Delivery lang={lang} />
+
+      <h2 className="ap-intl__h">{w.ui.otherLines}</h2>
+      <Tiles lang={lang} except={slug} level={3} />
+
+      <Ld data={product ? [product, crumbLd] : [crumbLd]} />
+    </Frame>
+  );
+}
+
+type Shot = { src: string; w: number; h: number; avg: string };
+const portrait = (products as unknown as Record<string, Shot[]>).about?.[0];
+
+export async function IntlAbout({ lang }: { lang: Lang }) {
+  await catalogue();
+  const w = WORDS[lang];
+  return (
+    <Frame lang={lang} enPath="/about">
+      <div className="ap-sec__head">
+        <p className="ap-kicker">({w.ui.about})</p>
+        <h1 className="ap-h2">{w.about.h1}</h1>
+      </div>
+      <div className="ap-intl__about">
+        {portrait && (
+          <img
+            src={portrait.src}
+            width={portrait.w}
+            height={portrait.h}
+            alt={w.artist}
+            decoding="async"
+            style={{ background: portrait.avg }}
+          />
+        )}
+        <div className="ap-intl__text">
+          {w.about.text.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+          <p>
+            <Link href={`/${lang}/shop`}>{w.ui.shop} →</Link>
+          </p>
+        </div>
+      </div>
+      <Ld data={{ "@context": "https://schema.org", ...personLd() }} />
+    </Frame>
+  );
+}
+
+export async function IntlStores({ lang }: { lang: Lang }) {
+  await catalogue();
+  const w = WORDS[lang];
+  return (
+    <Frame lang={lang} enPath="/find-in-store">
+      <div className="ap-sec__head">
+        <p className="ap-kicker">({w.ui.stores})</p>
+        <h1 className="ap-h2">{w.stores.h1}</h1>
+        <p className="ap-lede">{w.stores.lede}</p>
+      </div>
+      {townsIn(lang).map((t) => (
+        <section key={t.id}>
+          <h2 className="ap-intl__h">
+            {t.town} {t.region !== t.town && <span className="ap-intl__note">({t.region})</span>}
+          </h2>
+          <ul className="ap-intl__shops">
+            {t.shops.map((s) => (
+              <li key={s.id}>
+                <strong>{s.shop}</strong>
+                <span>{lang === "hy" ? s.addressAm : s.address}</span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${s.addressLat},${s.addressLng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {w.stores.map} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <Ld data={breadcrumb(lang, [{ name: w.ui.stores, path: `/${lang}/find-in-store` }])} />
+    </Frame>
+  );
+}
