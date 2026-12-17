@@ -38,16 +38,21 @@
 // child-src, and nothing on the site embeds a frame of its own.
 const TILES = "https://tiles.openfreemap.org";
 const TURNSTILE = "https://challenges.cloudflare.com";
+// Cloudflare Web Analytics (www.arpenart.com is proxied by Cloudflare, which
+// injects its beacon). Without these two hosts our own CSP blocked the beacon,
+// so the analytics recorded nothing (site-health sweep 2026-12-11). Cookieless.
+const CF_BEACON = "https://static.cloudflareinsights.com";
+const CF_RUM = "https://cloudflareinsights.com";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+  `script-src 'self' 'unsafe-inline' ${TURNSTILE} ${CF_BEACON}`,
   "style-src 'self' 'unsafe-inline'",
   // the sprite sheet and the Natural Earth underlay are images
   `img-src 'self' data: blob: ${TILES}`,
   "media-src 'self'",
   "font-src 'self'",
   // style.json, TileJSON, .pbf tiles and the glyph ranges
-  `connect-src 'self' ${TILES}`,
+  `connect-src 'self' ${TILES} ${CF_RUM}`,
   "worker-src 'self' blob:",
   // older engines never learned worker-src and read child-src instead
   "child-src 'self' blob:",
@@ -284,6 +289,13 @@ const nextConfig = {
           // iframe, which COOP does not touch. On in dev too: it breaks nothing
           // there, and the smoke test checks it on either server.
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          // HSTS (security audit + site-health sweep 2026-12-11): Vercel adds
+          // it on its own host, Cloudflare Workers does not, so www had none.
+          // One year, this host only: no includeSubDomains and no preload until
+          // every subdomain of arpenart.com is known to serve HTTPS.
+          ...(process.env.NODE_ENV === "production"
+            ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+            : []),
           ...(process.env.NODE_ENV === "production"
             ? [{ key: "Content-Security-Policy", value: csp }]
             : []),
