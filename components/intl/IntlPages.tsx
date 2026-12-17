@@ -25,6 +25,7 @@ import {
   linePath,
   townsIn,
   twinOf,
+  GUIDE_PATH,
   WORDS,
   type Lang,
 } from "@/lib/intl";
@@ -38,10 +39,11 @@ const LOCALES = { en: "en_US", hy: "hy_AM", ru: "ru_RU" } as const;
 /** One page's title, description, canonical, hreflang and social card.
  *  `title` is written out whole: the layout's template would add the
  *  English brand. */
-function meta(lang: Lang, enPath: string, title: string, description: string, own?: string): Metadata {
+function meta(lang: Lang, enPath: string | null, title: string, description: string, own?: string): Metadata {
   const w = WORDS[lang];
-  const path = own ?? twinOf(enPath, lang) ?? `/${lang}`;
-  const languages = languagesOf(enPath);
+  const path = own ?? (enPath && twinOf(enPath, lang)) ?? `/${lang}`;
+  // a page with no English twin (the guide) names no other languages
+  const languages = enPath ? languagesOf(enPath) : undefined;
   const full = title.includes(w.brand) ? title : `${title} | ${w.brand}`;
   return {
     title: { absolute: full },
@@ -51,7 +53,9 @@ function meta(lang: Lang, enPath: string, title: string, description: string, ow
       type: "website",
       siteName: w.brand,
       locale: w.locale,
-      alternateLocale: (["en", ...LANGS] as const).filter((l) => l !== lang).map((l) => LOCALES[l]),
+      ...(languages
+        ? { alternateLocale: (["en", ...LANGS] as const).filter((l) => l !== lang).map((l) => LOCALES[l]) }
+        : {}),
       images: [socialImage],
       title: full,
       description,
@@ -67,6 +71,11 @@ export const aboutMeta = (lang: Lang) => meta(lang, "/about", WORDS[lang].about.
 export const storesMeta = (lang: Lang) =>
   meta(lang, "/find-in-store", WORDS[lang].stores.title, WORDS[lang].stores.description);
 
+export const guideMeta = (lang: Lang) => {
+  const g = WORDS[lang].guide;
+  return g ? meta(lang, null, g.title, g.description, GUIDE_PATH) : {};
+};
+
 export async function lineMeta(lang: Lang, slug: string): Promise<Metadata> {
   await catalogue();
   const cat = categories.find((c) => c.slug === slug);
@@ -79,9 +88,11 @@ export async function lineMeta(lang: Lang, slug: string): Promise<Metadata> {
 
 // ---- shared pieces ----------------------------------------------------------
 
-/** the three languages, each linking to this page's version */
-function Langs({ lang, enPath }: { lang: Lang; enPath: string }) {
-  const here = { en: enPath, hy: twinOf(enPath, "hy") ?? "/hy", ru: twinOf(enPath, "ru") ?? "/ru" };
+/** the three languages, each linking to this page's version (a page with
+ *  no twin — the guide — links to the other languages' home pages) */
+function Langs({ lang, enPath }: { lang: Lang; enPath: string | null }) {
+  const twin = (l: Lang) => (enPath ? (twinOf(enPath, l) ?? `/${l}`) : l === lang ? GUIDE_PATH : `/${l}`);
+  const here = { en: enPath ?? "/", hy: twin("hy"), ru: twin("ru") };
   return (
     <nav className="ap-intl__langs" aria-label={WORDS[lang].ui.languages}>
       {(["en", ...LANGS] as const).map((l) => (
@@ -159,6 +170,17 @@ function Delivery({ lang }: { lang: Lang }) {
   );
 }
 
+/** the way to the Armenian guide, where the language has one */
+function GuideLink({ lang }: { lang: Lang }) {
+  const g = WORDS[lang].guide;
+  if (!g) return null;
+  return (
+    <p className="ap-intl__guide">
+      <Link href={GUIDE_PATH}>{g.link} →</Link>
+    </p>
+  );
+}
+
 const Ld = ({ data }: { data: unknown }) => (
   <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
 );
@@ -178,7 +200,7 @@ function breadcrumb(lang: Lang, rest: { name: string; path: string }[]) {
 
 /** the page's frame: the bar, the language switch, the section, the runner
  *  the footer's heading needs (TextFX is mounted per page — app/layout.tsx) */
-function Frame({ lang, enPath, children }: { lang: Lang; enPath: string; children: React.ReactNode }) {
+function Frame({ lang, enPath, children }: { lang: Lang; enPath: string | null; children: React.ReactNode }) {
   return (
     <>
       <Chrome />
@@ -214,6 +236,7 @@ export async function IntlHome({ lang }: { lang: Lang }) {
           {w.ui.shop}
         </Link>
       </p>
+      <GuideLink lang={lang} />
 
       <h2 className="ap-intl__h">{w.home.linesHeading}</h2>
       <Tiles lang={lang} level={3} />
@@ -275,6 +298,7 @@ export async function IntlShop({ lang }: { lang: Lang }) {
         <h1 className="ap-h2">{w.shop.h1}</h1>
         <p className="ap-lede">{w.shop.lede}</p>
       </div>
+      <GuideLink lang={lang} />
       <Tiles lang={lang} />
       <Delivery lang={lang} />
       <Ld data={breadcrumb(lang, [{ name: w.ui.shop, path: `/${lang}/shop` }])} />
@@ -356,6 +380,7 @@ export async function IntlLine({ lang, slug }: { lang: Lang; slug: string }) {
         {lw.text.map((t) => (
           <p key={t}>{t}</p>
         ))}
+        {lw.more && <p>{lw.more}</p>}
       </div>
       <div className="ap-intl__cta">
         <Link className="ap-btn" href={enPath} hrefLang="en">
@@ -389,6 +414,7 @@ export async function IntlLine({ lang, slug }: { lang: Lang; slug: string }) {
       )}
 
       <Delivery lang={lang} />
+      <GuideLink lang={lang} />
 
       <h2 className="ap-intl__h">{w.ui.otherLines}</h2>
       <Tiles lang={lang} except={slug} level={3} />
@@ -468,6 +494,169 @@ export async function IntlStores({ lang }: { lang: Lang }) {
         </section>
       ))}
       <Ld data={breadcrumb(lang, [{ name: w.ui.stores, path: `/${lang}/find-in-store` }])} />
+    </Frame>
+  );
+}
+
+/** /hy/hushanverner — the guide to the plain word (lib/intl.ts `guide`).
+ *  Every fact on it — lines, prices, shops, delivery — is read from the
+ *  catalogue, so it changes with the shop. */
+export async function IntlGuide({ lang }: { lang: Lang }) {
+  await catalogue();
+  const w = WORDS[lang];
+  const g = w.guide;
+  if (!g) notFound();
+  const lines = intlLines();
+  const open = new Set(lines.map((c) => c.slug));
+  const prices = lines.map((c) => c.from).filter((p): p is number => p !== null);
+  const world = deliveryIn(lang).find((d) => d.id === "world");
+  const faq = g.faq({
+    min: amount(Math.min(...prices)),
+    max: amount(Math.max(...prices)),
+    tbc: lines.some((c) => c.from === null),
+    shops: townsIn(lang)
+      .flatMap((t) => t.shops.map((s) => `${s.shop} (${t.town})`))
+      .join(", "),
+    worldEta: world?.eta ?? "",
+    worldPrice: world ? amount(world.price) : "",
+  });
+  const name = (slug: string) => w.lines[slug]?.name ?? slug;
+
+  return (
+    <Frame lang={lang} enPath={null}>
+      <nav className="ap-crumb" aria-label="Breadcrumb">
+        <Link href={`/${lang}`}>{w.ui.home}</Link>
+        <span aria-hidden>/</span>
+        <span aria-current="page">{g.kicker.replace(/[()]/g, "")}</span>
+      </nav>
+      <div className="ap-sec__head">
+        <p className="ap-kicker">{g.kicker}</p>
+        <h1 className="ap-h2">{g.h1}</h1>
+      </div>
+      <div className="ap-intl__text">
+        {g.intro.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+      </div>
+
+      <h2 className="ap-intl__h">{g.linesHeading}</h2>
+      <div className="ap-intl__blocks">
+        {lines.map((c, i) => {
+          const pitch = g.pitch[c.slug];
+          if (!pitch) return null;
+          const pic = coverOf(c.slug);
+          return (
+            <section className="ap-intl__block" key={c.slug}>
+              {pic && (
+                <Link href={linePath(lang, c.slug)} tabIndex={-1} aria-hidden>
+                  <img
+                    src={pic.thumb ?? pic.src}
+                    width={pic.w}
+                    height={pic.h}
+                    alt=""
+                    loading={i < 2 ? "eager" : "lazy"}
+                    decoding="async"
+                    style={{ background: pic.avg }}
+                  />
+                </Link>
+              )}
+              <div>
+                <h3>
+                  <Link href={linePath(lang, c.slug)}>{pitch.h}</Link>
+                </h3>
+                <p>{pitch.text}</p>
+                <p className="ap-intl__price">{priceText(lang, c.from)}</p>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <h2 className="ap-intl__h">{g.occasionsHeading}</h2>
+      <div className="ap-intl__text">
+        {g.occasions.map((o) => {
+          const fits = o.lines.filter((s) => open.has(s));
+          return (
+            <div key={o.h}>
+              <h3 className="ap-intl__h3">{o.h}</h3>
+              <p>{o.text}</p>
+              {fits.length > 0 && (
+                <p className="ap-intl__fits">
+                  {fits.map((s, i) => (
+                    <span key={s}>
+                      {i > 0 && " · "}
+                      <Link href={linePath(lang, s)}>{name(s)}</Link>
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <h2 className="ap-intl__h">{g.storesHeading}</h2>
+      <p className="ap-intl__text">{g.storesText}</p>
+      <ul className="ap-intl__shops">
+        {townsIn(lang).flatMap((t) =>
+          t.shops.map((s) => (
+            <li key={s.id}>
+              <strong>{s.shop}</strong>
+              <span>
+                {t.town}, {lang === "hy" ? s.addressAm : s.address}
+              </span>
+            </li>
+          )),
+        )}
+      </ul>
+      <p className="ap-intl__guide">
+        <Link href={`/${lang}/find-in-store`}>{w.home.storesLink} →</Link>
+      </p>
+
+      <h2 className="ap-intl__h">{g.faqHeading}</h2>
+      <div className="ap-intl__faq">
+        {faq.map((f) => (
+          <details key={f.q} open>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+
+      <p className="ap-intl__cta">
+        <Link className="ap-btn" href={`/${lang}/shop`}>
+          {w.ui.shop}
+        </Link>
+      </p>
+
+      <Ld
+        data={[
+          breadcrumb(lang, [{ name: g.kicker.replace(/[()]/g, ""), path: GUIDE_PATH }]),
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: g.linesHeading,
+            itemListElement: lines
+              .filter((c) => g.pitch[c.slug])
+              .map((c, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                name: g.pitch[c.slug].h,
+                url: origin + linePath(lang, c.slug),
+              })),
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            inLanguage: lang,
+            mainEntity: faq.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          },
+        ]}
+      />
     </Frame>
   );
 }

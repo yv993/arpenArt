@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { brand, home } from "@/lib/content";
-import { LANG_NAMES } from "@/lib/intl";
+import { GUIDE_PATH, LANG_NAMES } from "@/lib/intl";
 import FootReveal from "./FootReveal";
 
 export default function Foot() {
@@ -27,6 +27,10 @@ export default function Foot() {
               {LANG_NAMES[l]}
             </Link>
           ))}
+          {/* the Armenian guide to «Հուշանվերներ», linked from every page */}
+          <Link href={GUIDE_PATH} hrefLang="hy" lang="hy">
+            Հուշանվերներ
+          </Link>
         </p>
         <div className="ap-foot__row">
           <span>
