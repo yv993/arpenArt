@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand, home } from "@/lib/content";
+import { LANG_NAMES } from "@/lib/intl";
 import FootReveal from "./FootReveal";
 
 export default function Foot() {
@@ -17,6 +18,15 @@ export default function Foot() {
         <p className="ap-foot__sub">{brand.footer.sub}</p>
         <p>
           <a href={`mailto:${brand.email}`}>{brand.email}</a>
+        </p>
+        {/* the Armenian and Russian pages (lib/intl.ts): a link every page
+            carries, so readers and search engines both find them */}
+        <p className="ap-foot__langs">
+          {(["en", "hy", "ru"] as const).map((l) => (
+            <Link key={l} href={l === "en" ? "/" : `/${l}`} hrefLang={l} lang={l}>
+              {LANG_NAMES[l]}
+            </Link>
+          ))}
         </p>
         <div className="ap-foot__row">
           <span>

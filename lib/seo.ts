@@ -10,6 +10,7 @@
 import type { Metadata } from "next";
 import { about, brand, categories, isCollection, socials } from "@/lib/content";
 import { origin } from "@/lib/site";
+import { languagesOf, WORDS } from "@/lib/intl";
 import products from "@/lib/products.json";
 // The social card, imported rather than named by its route. A page's
 // `openGraph` REPLACES the layout's whole object, and Next only adds the
@@ -80,10 +81,12 @@ export function pageMeta({
   image?: { url: string; width: number; height: number; type?: string; alt: string };
 }): Metadata {
   const social = title ? `${title} — ${brand.name}` : siteTitle;
+  // its Armenian and Russian twins (lib/intl.ts), when it has them
+  const languages = languagesOf(path);
   return {
     ...(title ? { title } : {}),
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: path, ...(languages ? { languages } : {}) },
     openGraph: { ...ogBase, images: [image], title: social, description, url: path },
     twitter: { card: "summary_large_image", title: social, description },
   };
@@ -119,6 +122,9 @@ export function personLd() {
     "@type": "Person",
     "@id": origin + "/#artist",
     name: brand.artist,
+    // her name as the Armenian and Russian pages spell it, so a search in
+    // either script finds the same person
+    alternateName: [WORDS.hy.artist, WORDS.ru.artist],
     jobTitle: brand.role,
     url: origin + "/about",
     ...(portrait ? { image: origin + portrait } : {}),
@@ -131,32 +137,40 @@ export function personLd() {
   };
 }
 
+/** The brand, as every page's markup names it — one @id site-wide. */
+export function orgLd() {
+  return {
+    "@type": "Organization",
+    "@id": origin + "/#org",
+    name: brand.name,
+    // the spellings people search for: two words, and the Armenian and
+    // Russian pages' own («արփեն արտ», «арпен арт»)
+    alternateName: ["Arpen Art", WORDS.hy.brand, "Արփեն", WORDS.ru.brand],
+    url: origin + "/",
+    // her lockup, the mark the bar shows (244x256)
+    logo: { "@type": "ImageObject", url: origin + "/brand/arpenart-lockup.png", width: 244, height: 256 },
+    image: origin + card.src,
+    email: brand.email,
+    address: yerevan,
+    founder: { "@id": origin + "/#artist" },
+    ...(profiles.length ? { sameAs: profiles } : {}),
+  };
+}
+
 /** Person + Organization + WebSite in one @graph, for the home page. */
 export function siteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
       personLd(),
-      {
-        "@type": "Organization",
-        "@id": origin + "/#org",
-        name: brand.name,
-        url: origin + "/",
-        // her lockup, the mark the bar shows (244x256)
-        logo: { "@type": "ImageObject", url: origin + "/brand/arpenart-lockup.png", width: 244, height: 256 },
-        image: origin + card.src,
-        email: brand.email,
-        address: yerevan,
-        founder: { "@id": origin + "/#artist" },
-        ...(profiles.length ? { sameAs: profiles } : {}),
-      },
+      orgLd(),
       {
         "@type": "WebSite",
         "@id": origin + "/#site",
         name: brand.name,
         url: origin + "/",
         description: siteDescription,
-        inLanguage: "en",
+        inLanguage: ["en", "hy", "ru"],
         publisher: { "@id": origin + "/#org" },
       },
     ],

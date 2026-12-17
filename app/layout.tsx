@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Fraunces, Karla, Montserrat } from "next/font/google";
 import localFont from "next/font/local";
 import { brand } from "@/lib/content";
@@ -7,6 +8,8 @@ import { ogBase, searchVerification, siteDescription as description, siteTitle }
 import CatalogueSync from "@/components/CatalogueSync";
 import Foot from "@/components/Foot";
 import { catalogue } from "@/lib/server/catalogue";
+import { isLang } from "@/lib/intl";
+import HtmlLang from "@/components/HtmlLang";
 import "./globals.css";
 // the order, contact and sign-in forms' sheet, global since 2026-11-01: as a
 // per-component import it was a chunk the first client navigation to /cart,
@@ -144,6 +147,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // the shop as the admin panel left it, for this page and for the browser
   const edits = await catalogue();
+  // /hy and /ru (middleware.ts names the language); everything else is English
+  const asked = (await headers()).get("x-ap-lang");
+  const lang = isLang(asked) ? asked : "en";
   // No `js` class script here on purpose: writing one would change <html>
   // between the server render and hydration. The stylesheet gates its pinned
   // sections on `@media (scripting: enabled)` instead, which costs nothing and
@@ -159,7 +165,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // attribute the server could not have known about.
   return (
     <html
-      lang="en"
+      lang={lang}
       className={`${display.variable} ${body.variable} ${ui.variable} ${hySerif.variable} ${hySans.variable} ${blackmud.variable}`}
       suppressHydrationWarning
     >
@@ -237,6 +243,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               "try{if(location.pathname.indexOf('/armenia-eternal')===0&&matchMedia('(prefers-reduced-motion: no-preference)').matches){var d=document.documentElement;d.dataset.spread='boot';setTimeout(function(){if(d.dataset.spread==='boot')delete d.dataset.spread},20000)}}catch(e){}",
           }}
         />
+        <HtmlLang />
         <a className="ap-skip" href="#content">
           Skip to content
         </a>

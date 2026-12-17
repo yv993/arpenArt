@@ -3174,6 +3174,13 @@ html[data-footfx] .ap-foot {
   display: flex;
   gap: 20px;
 }
+/* English · Հայերեն · Русский (Foot.tsx, lib/intl.ts) */
+.ap-foot__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+}
 .ap-foot a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
