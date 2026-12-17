@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { brand, categories, hrefOf, nav, soon } from "@/lib/content";
 import { count, read, subscribe } from "@/lib/cart";
 import ThemeToggle from "./ThemeToggle";
+import LangSwitch from "./LangSwitch";
 import SoonModal, { SoonLink } from "./Soon";
 import GooeyNav, { gooGo, gooIndex } from "./GooeyNav";
 
@@ -315,6 +316,9 @@ export default function Chrome() {
             </Link>
           ),
         )}
+        {/* English · Հայերեն · Русский — a row of its own in the phone
+            drawer, so it sits outside the utilities' box (LangSwitch.tsx) */}
+        <LangSwitch />
         {/* THE THREE UTILITIES SHARE ONE BOX (2026-10-05) — for the phone
             drawer only, where they become one row that stays on the screen's
             bottom edge while the list scrolls (quality.css). On the desktop

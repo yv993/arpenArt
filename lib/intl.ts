@@ -14,14 +14,13 @@
 //
 // Ordering happens on the English pages: the cart and the order form are
 // English, and every page here says so before the button.
-import { categories, delivery, hrefOf, stockists, towns, type Category } from "@/lib/content";
+//
+// The addresses (which page is whose twin) live in lib/langs.ts, which has no
+// words, so the bar's language switch can use them in the browser.
+import { categories, delivery, stockists, towns, type Category } from "@/lib/content";
+import { INTL_SLUGS, twinIn, type IntlSlug, type Lang } from "@/lib/langs";
 
-export const LANGS = ["hy", "ru"] as const;
-export type Lang = (typeof LANGS)[number];
-export const isLang = (s: string | null | undefined): s is Lang => s === "hy" || s === "ru";
-
-/** each language's name in itself, for the switches */
-export const LANG_NAMES = { en: "English", hy: "Հայերեն", ru: "Русский" } as const;
+export { INTL_SLUGS, isLang, LANG_NAMES, LANGS, linePath, type Lang } from "@/lib/langs";
 
 type LineWords = {
   /** the line's name, as a tile and the breadcrumb print it */
@@ -52,7 +51,7 @@ type Guide = {
    *  and new words */
   pitch: Record<string, { h: string; text: string }>;
   occasionsHeading: string;
-  occasions: { h: string; text: string; lines: string[] }[];
+  occasions: { h: string; text: string; lines: IntlSlug[] }[];
   storesHeading: string;
   storesText: string;
   faqHeading: string;
@@ -358,7 +357,7 @@ const hy: Words = {
       ],
       more: "Իլլուստրացիոն պայուսակը (իլյուստրացիայով շոպեր) հայկական հուշանվեր է, որը փոխարինում է պլաստիկ տոպրակին և միշտ ձեզ հետ է։",
     },
-  },
+  } satisfies Record<IntlSlug, LineWords>,
   guide: {
     intro: [
       "Հուշանվերն այն իրն է, որը պահում ենք որպես հիշողություն՝ ճամփորդությունից, հանդիպումից կամ սիրելի վայրից։ Լավ հուշանվերը ոչ միայն հիշեցնում է, այլև պատմում է։ Այդ պատճառով Արփեն Արտի հուշանվերները նկարազարդումներ են՝ ձեռքով նկարված պատմություններ Հայաստանի վայրերի, մարդկանց և ավանդույթների մասին։",
@@ -711,37 +710,22 @@ const ru: Words = {
         "Практичный армянский подарок, которым пользуются каждый день.",
       ],
     },
-  },
+  } satisfies Record<IntlSlug, LineWords>,
 };
 
 export const WORDS: Record<Lang, Words> = { hy, ru };
 
 // ---------------------------------------------------------------------------
-// ADDRESSES
+// ADDRESSES (the rules are in lib/langs.ts)
 // ---------------------------------------------------------------------------
-
-/** the English pages that have a twin in each language, besides the lines */
-const PAGES: Record<string, string> = { "/": "", "/shop": "/shop", "/about": "/about", "/find-in-store": "/find-in-store" };
-
-/** every line with words in both languages: the /hy/shop/<slug> addresses
- *  that exist (a collection too — its English page is its own `href`) */
-export const INTL_SLUGS: ReadonlySet<string> = new Set(
-  categories.filter((c) => hy.lines[c.slug] && ru.lines[c.slug]).map((c) => c.slug),
-);
 
 /** the lines a page here lists: on sale now, with words (read after
  *  `await catalogue()`, so the admin panel's status counts) */
 export const intlLines = (): Category[] => categories.filter((c) => c.status === "open" && INTL_SLUGS.has(c.slug));
 
-/** a line's page in a language */
-export const linePath = (lang: Lang, slug: string) => `/${lang}/shop/${slug}`;
-
-/** The twin of an English page in `lang`, or null when it has none. */
-export function twinOf(enPath: string, lang: Lang): string | null {
-  if (enPath in PAGES) return `/${lang}${PAGES[enPath]}`;
-  const cat = intlLines().find((c) => hrefOf(c) === enPath);
-  return cat ? linePath(lang, cat.slug) : null;
-}
+/** The twin of an English page in `lang`, or null when it has none. Only
+ *  lines on sale: this feeds hreflang and the sitemap. */
+export const twinOf = (enPath: string, lang: Lang): string | null => twinIn(enPath, lang, intlLines());
 
 /** hreflang for a page known by its English address: every language's
  *  version and x-default (English), or undefined when it has no twins. */
