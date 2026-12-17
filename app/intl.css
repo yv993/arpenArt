@@ -126,17 +126,17 @@
   font-size: 14px;
 }
 
-/* the way to the guide (/hy/hushanverner) from the other pages */
-.ap-intl__guide {
+/* the Armenian home page's guide (lib/intl.ts `guide`): its links */
+.ap-intl__more {
   margin: 0 0 clamp(24px, 4vh, 40px);
 }
-.ap-intl__guide a,
+.ap-intl__more a,
 .ap-intl__fits a,
 .ap-intl__block h3 a {
   color: var(--terracotta-ink);
 }
 
-/* the guide: one block per line, picture beside its words */
+/* one block per line, picture beside its words */
 .ap-intl__blocks {
   display: grid;
   gap: clamp(22px, 3.4vh, 36px);
