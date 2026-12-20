@@ -11,7 +11,9 @@ import {
   newLoginCode,
   sameHex,
 } from "@/lib/server/admin/crypto";
-import { cleanEmail, emailAllowed } from "@/lib/server/admin/invites";
+import { cleanEmail, emailAllowed, emailOk } from "@/lib/server/admin/invites";
+import { emailSetupLink } from "@/lib/server/admin/links";
+import { setLoginEmail } from "@/lib/server/admin/loginEmail";
 import { resendOn, sendMail } from "@/lib/server/mail";
 import {
   adminOn,
@@ -27,7 +29,15 @@ import { maskEmail } from "@/lib/server/admin/invites";
 import type { FormState } from "../ui";
 
 // ============================================================================
-// SIGNING IN: email + password, then a 6-digit code sent to that email.
+// SIGNING IN: the email, then the password, then a 6-digit code sent to
+// that email.
+//
+//  · THE EMAIL STEP (owner, 2026-12-20: «type the email; the first time it
+//    sends a link, then you choose a password»). If the email is in
+//    ADMIN_EMAILS and its account has no password yet, a link to choose one
+//    is emailed to it. Every email then sees the same password step, which
+//    says what a first-timer should do, so this step tells a stranger
+//    nothing either.
 //
 //  · ONE ANSWER FOR EVERY FAILURE of the first step — unknown email, wrong
 //    password, account off or locked — so the form never tells a stranger
@@ -114,6 +124,28 @@ async function sendCode(email: string, code: string): Promise<boolean> {
 }
 
 const NO_MAIL = "The code email could not be sent. Wait a few minutes, then try again.";
+
+export async function emailStep(_: FormState, form: FormData): Promise<FormState> {
+  if (!(await adminOn())) return { error: OFF };
+  const ip = await requestIp();
+  // it can send a setup link, so the setup page's limits
+  if (limited("admin-link", ip, 5, 15 * 60_000)) return { error: BUSY };
+  if (turnstileOn()) {
+    const v = await verifyTurnstile(clean(form.get("turnstile"), 2048), ip, Date.now() + 10_000, "admin_link");
+    if (!v.ok) return { error: v.message };
+  }
+  const email = cleanEmail(form.get("email"));
+  if (!emailOk(email)) return { error: "Write a valid email address." };
+  if (emailAllowed(email)) await emailSetupLink(email, true);
+  await setLoginEmail(email);
+  redirect("/admin/login");
+}
+
+/** back to the email step, from the password step */
+export async function otherEmail(): Promise<void> {
+  await setLoginEmail(null);
+  redirect("/admin/login");
+}
 
 export async function passwordStep(_: FormState, form: FormData): Promise<FormState> {
   if (!(await adminOn())) return { error: OFF };
@@ -240,6 +272,7 @@ export async function codeStep(_: FormState, form: FormData): Promise<FormState>
     return { error: out.error };
   }
   await setSessionCookie(out.token, true);
+  await setLoginEmail(null);
   redirect("/admin");
 }
 
@@ -248,5 +281,6 @@ export async function startOver(): Promise<void> {
   const me = await currentAdmin();
   if (me && !me.full) await db((c) => c.query("DELETE FROM admin_sessions WHERE id = $1", [me.sessionId]));
   await clearSessionCookie();
+  await setLoginEmail(null);
   redirect("/admin/login");
 }

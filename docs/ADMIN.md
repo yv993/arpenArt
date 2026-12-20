@@ -69,24 +69,24 @@ npx wrangler secret put ADMIN_EMAILS
 
 Nobody needs an invite. Each person in `ADMIN_EMAILS` sets up their own account:
 
-1. Go to `/admin` and press **First time here, or forgot your password? Get a link to set it**.
-2. Write your email and press **Send me a link**.
-3. Open the link in the email. It works once, for 1 hour.
-4. The first time, write your name (it is shown in the histories). Choose a password of at least 12 characters.
-5. Sign in with your email, that password and the emailed code.
+1. Go to `/admin`, write your email and press **Continue**.
+2. The first time, the site emails you a link to choose a password. Open it. It works once, for 1 hour.
+3. Write your name (it is shown in the histories). Choose a password of at least 12 characters.
+4. Back on `/admin`, sign in with that password and the emailed code (below).
 
-A forgotten password works the same way. The old password keeps working until the link is used. Using it signs you out on every device.
-
-- The page gives the same answer for every email, so it never tells a stranger which emails may use the panel.
+- The page after the email is the same for every email: it asks for the password and says what a first-timer should do. So it never tells a stranger which emails may use the panel.
+- A link is sent only to an email in `ADMIN_EMAILS` whose account has no password yet. One link per email per minute. A turned-off account gets no link.
 - A new account made this way is an **owner**. An existing account keeps its role and name.
-- One link per email per minute. A turned-off account gets no link.
+
+**Forgot your password:** on the password step press **Get a link to choose a new one** (`/admin/setup`), write your email and open the link. The old password keeps working until the link is used. Using it signs you out on every device.
 
 ## Signing in
 
-1. Go to `/admin`, then write your email and password, and press **Continue**.
-2. A 6-digit code is sent to your email. Write it and press **Sign in**.
+1. Go to `/admin`, write your email and press **Continue**.
+2. Write your password and press **Continue**.
+3. A 6-digit code is sent to your email. Write it and press **Sign in**.
 
-No mail? Look in spam, then press **Send a new code** (once a minute at most). A new code replaces the old one.
+No mail? Look in spam, then press **Send a new code** (once a minute at most). A new code replaces the old one. **Use another email** goes back to step 1.
 
 **What protects it:**
 
