@@ -2,39 +2,22 @@
 
 import { clean, limited, turnstileOn, verifyTurnstile } from "@/lib/server/intake";
 import { hashPassword, passwordProblem } from "@/lib/server/admin/crypto";
-import {
-  cleanEmail,
-  cleanName,
-  createInvite,
-  emailAllowed,
-  emailOk,
-  findInvite,
-  maskEmail,
-} from "@/lib/server/admin/invites";
-import type { Role } from "@/lib/server/admin/rules";
-import { resendOn, sendMail } from "@/lib/server/mail";
-import { adminOn, db, linkBase, logEvent, requestIp } from "@/lib/server/admin/session";
+import { cleanEmail, cleanName, emailAllowed, emailOk, findInvite } from "@/lib/server/admin/invites";
+import { emailSetupLink, LINK_HOURS } from "@/lib/server/admin/links";
+import { adminOn, db, logEvent, requestIp } from "@/lib/server/admin/session";
 import type { FormState } from "../ui";
 
 // ============================================================================
 // ASKING FOR A LINK (/admin/setup with no link): the first time, or after a
-// forgotten password. The person writes their email; if it is in
-// ADMIN_EMAILS, a one-time link to choose a password is emailed to it.
-// Owning the inbox is the proof, so no owner has to invite anyone.
+// forgotten password. If the email is in ADMIN_EMAILS, a one-time link to
+// choose a password is emailed to it (lib/server/admin/links.ts).
 //
 //  · THE SAME ANSWER FOR EVERY EMAIL, listed or not, sent or not, so the form
 //    never tells a stranger which emails may use the panel.
-//  · A NEW ACCOUNT IS AN OWNER: the people in ADMIN_EMAILS run the shop
-//    together. An existing account keeps its role and name.
-//  · THE LINK WORKS ONCE, FOR 1 HOUR, and replaces any older one. A turned-off
-//    account gets none. One link per email per minute; one connection may ask
-//    5 times in 15 minutes.
-//  · The password is not changed until the link is used, so a link asked for
-//    by someone else changes nothing.
+//  · One connection may ask 5 times in 15 minutes.
 // ============================================================================
 
-const LINK_HOURS = 1;
-const ASKED = "If this email may use the ArpenArt admin, a link to choose your password is on its way to it. It works once, for 1 hour. Not there in a few minutes? Look in the spam folder.";
+const ASKED = `If this email may use the ArpenArt admin, a link to choose your password is on its way to it. It works once, for ${LINK_HOURS} hour. Not there in a few minutes? Look in the spam folder.`;
 
 export async function requestLink(_: FormState, form: FormData): Promise<FormState> {
   if (!(await adminOn())) return { error: "The admin panel is not set up yet." };
@@ -46,56 +29,7 @@ export async function requestLink(_: FormState, form: FormData): Promise<FormSta
   }
   const email = cleanEmail(form.get("email"));
   if (!emailOk(email)) return { error: "Write a valid email address." };
-  if (!emailAllowed(email)) return { ok: ASKED };
-
-  const made = await db(async (c) => {
-    const a = await c.query<{ id: number; name: string; role: Role; off: boolean }>(
-      "SELECT id, name, role, disabled_at IS NOT NULL AS off FROM admins WHERE email = $1",
-      [email],
-    );
-    const account = a.rows[0];
-    if (account?.off) return null;
-    const recent = await c.query(
-      "SELECT 1 FROM admin_invites WHERE email = $1 AND created_at > now() - interval '1 minute'",
-      [email],
-    );
-    if (recent.rows.length) return null;
-    const path = await createInvite(c, {
-      email,
-      name: account?.name ?? (cleanName(email.split("@")[0]) || "Admin"),
-      role: account?.role ?? "owner",
-      createdById: null,
-      hours: LINK_HOURS,
-    });
-    await logEvent(c, account?.id ?? null, "invite", account ? "asked for a new-password link" : `asked for a setup link: ${maskEmail(email)}`);
-    return { path, reset: !!account };
-  });
-  if (!made) return { ok: ASKED };
-
-  const link = (await linkBase()) + made.path;
-  // a developer's computer without Resend: the link goes to the server's log
-  if (!resendOn() && process.env.NODE_ENV !== "production") {
-    console.info(`[admin] setup link for ${email}: ${link}`);
-    return { ok: ASKED };
-  }
-  const sent = await sendMail(
-    {
-      to: email,
-      subject: made.reset ? "Choose a new password for the ArpenArt admin" : "Set up your ArpenArt admin account",
-      text: [
-        made.reset ? "Open this link to choose a new password:" : "Open this link to choose your password for the ArpenArt admin:",
-        link,
-        "",
-        `It works once, for ${LINK_HOURS} hour.${made.reset ? " Your old password keeps working until you use it." : ""}`,
-        "",
-        "If you did not ask for this, you can ignore this email.",
-      ].join("\n"),
-    },
-    `admin-link-${crypto.randomUUID()}`,
-    Date.now() + 15_000,
-  );
-  // the same answer either way (see above); the log says what happened
-  if (!sent) console.warn(`[admin] setup link email not sent to ${maskEmail(email)}`);
+  if (emailAllowed(email)) await emailSetupLink(email);
   return { ok: ASKED };
 }
 
