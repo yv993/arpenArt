@@ -70,15 +70,16 @@ npx wrangler secret put ADMIN_EMAILS
 Nobody needs an invite. Each person in `ADMIN_EMAILS` sets up their own account:
 
 1. Go to `/admin`, write your email and press **Continue**.
-2. The first time, the site emails you a link to choose a password. Open it. It works once, for 1 hour.
-3. Write your name (it is shown in the histories). Choose a password of at least 12 characters.
-4. Back on `/admin`, sign in with that password and the emailed code (below).
+2. The first time, the page says **Check your email**, and the site emails you an invitation. Open its link. It works once, for 1 hour.
+3. Write your name (it is shown in the histories). Choose a password of at least 12 characters and write it again.
+4. Press **Sign in**. You land on the password page (the email is remembered for 1 hour), then the emailed code (below).
 
-- The page after the email is the same for every email: it asks for the password and says what a first-timer should do. So it never tells a stranger which emails may use the panel.
-- A link is sent only to an email in `ADMIN_EMAILS` whose account has no password yet. One link per email per minute. A turned-off account gets no link.
+- No invitation? Look in spam, then press **Send the invitation again** (once a minute). A new link replaces the old one. **Use another email** goes back to step 1.
+- Every email without a working account sees the same **Check your email** page: a first-timer, a stranger, a turned-off account. Only an email in `ADMIN_EMAILS` with no password yet is sent the invitation.
+- An email that already has a password gets the password page instead. So the page shows which emails have a working account (the owner accepted this on 2026-12-20). The password, the emailed code and the lock still guard the panel.
 - A new account made this way is an **owner**. An existing account keeps its role and name.
 
-**Forgot your password:** on the password step press **Get a link to choose a new one** (`/admin/setup`), write your email and open the link. The old password keeps working until the link is used. Using it signs you out on every device.
+**Forgot your password:** on the password page press **Send me a reset link**. The page confirms where it was sent. Open the link and choose a new password. The old password keeps working until the link is used. Using it signs you out on every device. (`/admin/setup` also sends a link to any email you write there.)
 
 ## Signing in
 
@@ -98,7 +99,7 @@ No mail? Look in spam, then press **Send a new code** (once a minute at most). A
   - It is stored only as an HMAC with `ADMIN_SECRET`, never as the 6 digits.
 - **Only the listed emails** (`ADMIN_EMAILS`) can sign in at all.
 - **Wrong tries lock the account.** After 5 wrong passwords or codes in a row, the account is locked for 15 minutes. One internet connection may try only 10 times in 15 minutes.
-- **The error says nothing about the account.** The sign-in form gives the same answer whether or not an email has an account.
+- **The error says nothing about the account.** A wrong password, an unknown email and a locked account all get the same answer.
 - **Sessions end on their own.** A sign-in ends after 12 hours unused, and after 7 days in any case. Changing your password signs out your other devices.
 - **Other sites can't use your sign-in.** The cookie (`__Host-ap_admin`) can't be read by scripts, and forms on other sites can't send it. A link to the panel (from an email, for example) opens it signed in.
 - **Nothing is cached or indexed.** The panel's pages are never cached and never shown in search engines.

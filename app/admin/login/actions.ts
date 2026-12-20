@@ -12,8 +12,8 @@ import {
   sameHex,
 } from "@/lib/server/admin/crypto";
 import { cleanEmail, emailAllowed, emailOk } from "@/lib/server/admin/invites";
-import { emailSetupLink } from "@/lib/server/admin/links";
-import { setLoginEmail } from "@/lib/server/admin/loginEmail";
+import { emailSetupLink, hasPassword, LINK_HOURS } from "@/lib/server/admin/links";
+import { loginEmail, setLoginEmail } from "@/lib/server/admin/loginEmail";
 import { resendOn, sendMail } from "@/lib/server/mail";
 import {
   adminOn,
@@ -32,13 +32,16 @@ import type { FormState } from "../ui";
 // SIGNING IN: the email, then the password, then a 6-digit code sent to
 // that email.
 //
-//  · THE EMAIL STEP (owner, 2026-12-20: «type the email; the first time it
-//    sends a link, then you choose a password»). If the email is in
-//    ADMIN_EMAILS and its account has no password yet, a link to choose one
-//    is emailed to it. Every email then sees the same password step, which
-//    says what a first-timer should do, so this step tells a stranger
-//    nothing either.
-//
+//  · THE EMAIL STEP (owner, 2026-12-20: «type the email; the first time
+//    send an invitation; if not, the password page, with a reset link by
+//    email»). An email in ADMIN_EMAILS whose account has a password gets the
+//    password page; every other email — first time, stranger, turned off —
+//    gets the same invitation page, and only an allowed first-timer is sent
+//    the invitation. So the page shows which emails have a working account
+//    (the owner accepted that, 2026-12-20); the password, the emailed code
+//    and the lock below still guard the panel.
+//  · THE PASSWORD PAGE'S RESET LINK says honestly whether it was sent; the
+//    invitation page's "send again" says the same for every email.
 //  · ONE ANSWER FOR EVERY FAILURE of the first step — unknown email, wrong
 //    password, account off or locked — so the form never tells a stranger
 //    which emails have accounts. checkPassword hashes even when there is no
@@ -136,12 +139,48 @@ export async function emailStep(_: FormState, form: FormData): Promise<FormState
   }
   const email = cleanEmail(form.get("email"));
   if (!emailOk(email)) return { error: "Write a valid email address." };
+  // starts the invitation page's once-a-minute "send again", for every email
+  limited("admin-invite-again", email, 1, 60_000);
   if (emailAllowed(email)) await emailSetupLink(email, true);
   await setLoginEmail(email);
   redirect("/admin/login");
 }
 
-/** back to the email step, from the password step */
+const AGAIN_WAIT = "An email was sent less than a minute ago. Check your inbox and spam folder first.";
+
+/** "Send the invitation again", from the invitation page. The same answer
+ *  for every email, invited or not. */
+export async function resendInvite(_: FormState): Promise<FormState> {
+  if (!(await adminOn())) return { error: OFF };
+  const email = await loginEmail();
+  if (!email) redirect("/admin/login");
+  const ip = await requestIp();
+  if (limited("admin-link", ip, 5, 15 * 60_000)) return { error: BUSY };
+  // once a minute per email, for every email alike
+  if (limited("admin-invite-again", email, 1, 60_000)) return { error: AGAIN_WAIT };
+  if (emailAllowed(email)) await emailSetupLink(email, true);
+  return {
+    ok: `We sent the invitation again to ${maskEmail(email)}. It works once, for ${LINK_HOURS} hour; the older one no longer works.`,
+  };
+}
+
+/** "Send me a reset link", from the password page */
+export async function resetLink(_: FormState): Promise<FormState> {
+  if (!(await adminOn())) return { error: OFF };
+  const email = await loginEmail();
+  if (!email) redirect("/admin/login");
+  const ip = await requestIp();
+  if (limited("admin-link", ip, 5, 15 * 60_000)) return { error: BUSY };
+  const sentTo = `We sent a link to ${maskEmail(email)} to choose a new password. It works once, for ${LINK_HOURS} hour. Your old password works until you use it.`;
+  // only an email with a password has this page; for any other, say the same
+  if (!(await hasPassword(email))) return { ok: sentTo };
+  const r = await emailSetupLink(email);
+  if (r === "recent") return { error: AGAIN_WAIT };
+  if (r === "failed") return { error: "The email could not be sent. Wait a few minutes, then try again." };
+  return { ok: sentTo };
+}
+
+/** back to the email step, from the password or invitation page */
 export async function otherEmail(): Promise<void> {
   await setLoginEmail(null);
   redirect("/admin/login");

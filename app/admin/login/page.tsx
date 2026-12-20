@@ -1,11 +1,20 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { maskEmail } from "@/lib/server/admin/invites";
+import { hasPassword, LINK_HOURS } from "@/lib/server/admin/links";
 import { loginEmail } from "@/lib/server/admin/loginEmail";
 import { adminOn, currentAdmin } from "@/lib/server/admin/session";
 import { turnstileOn } from "@/lib/server/intake";
 import { ActionForm, Flash, ReadyButton } from "../ui";
-import { codeStep, emailStep, otherEmail, passwordStep, resendCode, startOver } from "./actions";
+import {
+  codeStep,
+  emailStep,
+  otherEmail,
+  passwordStep,
+  resendCode,
+  resendInvite,
+  resetLink,
+  startOver,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in" };
@@ -26,7 +35,7 @@ export default async function Login() {
     return (
       <div className="adm-card adm-card--narrow">
         <h1>Check your email</h1>
-        <Flash />
+        <Flash key="code" />
         <p>
           We sent a 6-digit code to <strong>{maskEmail(me.email)}</strong>. It works for 10 minutes. Not there? Look in
           the spam folder.
@@ -53,8 +62,7 @@ export default async function Login() {
     );
   }
 
-  // STEP 1: the email only. The first time, that email gets a link to choose
-  // a password (actions.ts, emailStep).
+  // STEP 1: the email only (actions.ts, emailStep)
   const email = await loginEmail();
   if (!email) {
     return (
@@ -70,11 +78,38 @@ export default async function Login() {
     );
   }
 
-  // STEP 2: the password. The same page for every email, so it cannot say
-  // whether this one already has a password; it tells a first-timer what to do.
+  const otherEmailButton = (
+    <form action={otherEmail}>
+      <ReadyButton>Use another email</ReadyButton>
+    </form>
+  );
+
+  // STEP 2a: no password yet (or not an admin email): the invitation page
+  if (!(await hasPassword(email))) {
+    return (
+      <div className="adm-card adm-card--narrow">
+        <h1>Check your email</h1>
+        {/* own keys: a sentence shown here must not move on to the next step */}
+        <Flash key="invite" />
+        <p>
+          We sent an invitation to <strong>{maskEmail(email)}</strong>. Open the link in it, choose your password, then
+          come back here to sign in.
+        </p>
+        <p className="adm-hint">
+          The link works once, for {LINK_HOURS} hour. Not there in a few minutes? Look in the spam folder. Only emails
+          that may use the admin get an invitation.
+        </p>
+        <ActionForm action={resendInvite} submit="Send the invitation again" className="adm-form adm-again" />
+        {otherEmailButton}
+      </div>
+    );
+  }
+
+  // STEP 2b: the password, with a reset link for a forgotten one
   return (
     <div className="adm-card adm-card--narrow">
       <h1>Admin sign in</h1>
+      <Flash key="password" />
       <ActionForm action={passwordStep} submit="Continue" turnstile={turnstileOn() ? "admin_login" : undefined}>
         <label className="adm-field">
           <span>Email</span>
@@ -85,17 +120,9 @@ export default async function Login() {
           <input name="password" type="password" autoComplete="current-password" autoFocus required maxLength={200} />
         </label>
       </ActionForm>
-      <p className="adm-hint">
-        <strong>First time here?</strong> Then you have no password yet. If this email may use the admin, we have sent
-        it a link to choose one. Open it, choose your password, then come back to this page. Not there in a few
-        minutes? Look in the spam folder.
-      </p>
-      <p className="adm-hint">
-        Forgot your password? <Link href="/admin/setup">Get a link to choose a new one</Link>.
-      </p>
-      <form action={otherEmail}>
-        <ReadyButton>Use another email</ReadyButton>
-      </form>
+      <p className="adm-hint">Forgot your password? We email you a link to choose a new one.</p>
+      <ActionForm action={resetLink} submit="Send me a reset link" className="adm-form adm-again" />
+      {otherEmailButton}
     </div>
   );
 }

@@ -596,13 +596,14 @@ html #main:has(.adm) {
   cursor: default;
 }
 
-/* "Send a new code": a second choice, so it reads as a link, not a button */
+/* "Send a new code", "Send me a reset link": a second choice, so it reads as
+   a link, not a button. !important: .adm-btn's white text is !important too. */
 .adm-again .adm-btn {
   font: inherit;
   background: none;
   border: 0;
   padding: 0;
-  color: var(--a-accent);
+  color: var(--a-accent) !important;
   text-decoration: underline;
   cursor: pointer;
 }
